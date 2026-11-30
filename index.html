@@ -65,6 +65,15 @@ p { margin: 0 0 16px; }
 .bubble--client { align-self: flex-start; background: var(--surface); color: var(--text); }
 .bubble--agent { align-self: flex-end; background: var(--accent); color: var(--accent-text); }
 .bubble-note { margin-top: 4px; font-size: 0.8rem; color: var(--muted); }
+.agent-group { align-self: flex-end; max-width: 85%; display: flex; flex-direction: column; align-items: flex-end; }
+.agent-group .bubble { max-width: 100%; }
+.bubble-note { text-align: right; margin-bottom: 0; }
+.what-wrong { margin: 16px 0 0; padding-left: 20px; }
+#how .steps { margin-top: 16px; }
+.card { margin-top: 16px; }
+.card-line { margin: 0 0 8px; }
+.card-line:last-child { margin-bottom: 0; }
+.how-note { margin: 16px 0 0; font-weight: 600; }
 .steps {
   display: flex;
   gap: 16px;
@@ -107,12 +116,35 @@ footer { padding: 32px 0; color: var(--muted); font-size: 0.9rem; }
 </section>
 <section id="problem">
   <div class="wrap">
-    <!-- TASK 3 -->
+    <h2>Макрос отправлен вовремя. И не тому клиенту</h2>
+    <div class="chat">
+      <div class="bubble bubble--client">Третий день не могу оплатить заказ!!! Сколько можно?</div>
+      <div class="agent-group">
+        <div class="bubble bubble--agent">Здравствуйте! Рады помочь 😊 Подскажите номер заказа?</div>
+        <p class="bubble-note">черновик AI, отправлен без правок</p>
+      </div>
+    </div>
+    <ul class="what-wrong">
+      <li>Клиент на пределе, а ответ бодрый и шаблонный.</li>
+      <li>Черновик AI отправлен без проверки.</li>
+      <li>Вы узнаёте об этом из жалобы.</li>
+    </ul>
   </div>
 </section>
 <section id="how">
   <div class="wrap">
-    <!-- TASK 3 -->
+    <h2>Как работает тренажёр</h2>
+    <ol class="steps">
+      <li><strong>Сценарий.</strong> Вы выбираете типичного трудного клиента: злой, запутавшийся, требует возврат.</li>
+      <li><strong>Диалог.</strong> AI играет клиента, новичок отвечает, как в настоящем чате.</li>
+      <li><strong>Разбор.</strong> После диалога разбор по критериям: тон, точность, решение, вовремя ли позвал лида.</li>
+    </ol>
+    <div class="card">
+      <p class="card-line"><span aria-hidden="true">✓</span> <span class="sr-only">Хорошо:</span> Тон: извинились и признали проблему.</p>
+      <p class="card-line"><span aria-hidden="true">✗</span> <span class="sr-only">Ошибка:</span> Эскалация: клиент третий раз пишет о сбое оплаты, пора звать лида.</p>
+      <p class="card-line"><span aria-hidden="true">✓</span> <span class="sr-only">Хорошо:</span> Факты: черновик AI проверен.</p>
+    </div>
+    <p class="how-note">Макросы и AI пишут текст. Тренажёр учит решать, что отправлять.</p>
   </div>
 </section>
 <section id="try">
