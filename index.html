@@ -30,7 +30,8 @@ body {
 section { padding: 48px 0; }
 .wrap { max-width: 720px; margin: 0 auto; padding: 0 16px; }
 h1, h2, h3 { line-height: 1.2; margin: 0 0 16px; }
-h1 { font-size: 2rem; }
+h1 { font-size: clamp(1.6rem, 6vw, 2.6rem); }
+#hero { padding: 32px 0; }
 h2 { font-size: 1.5rem; }
 p { margin: 0 0 16px; }
 .eyebrow {
@@ -98,7 +99,10 @@ footer { padding: 32px 0; color: var(--muted); font-size: 0.9rem; }
 <body>
 <section id="hero">
   <div class="wrap">
-    <!-- TASK 2 -->
+    <p class="eyebrow">Тренажёр для онбординга поддержки</p>
+    <h1>Новичок знает макросы. Научите его решать, когда их нельзя отправлять</h1>
+    <p class="lead">Новые агенты тренируются на трудных клиентах, которых играет AI, до первого живого чата. Вы подключаетесь только к нетипичным случаям.</p>
+    <a class="btn" href="#try">Хочу попробовать</a>
   </div>
 </section>
 <section id="problem">
