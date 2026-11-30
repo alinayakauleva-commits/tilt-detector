@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Тренажёр «Трудный клиент» для поддержки</title>
+<meta name="description" content="Тренажёр для тимлидов поддержки: отработайте разговор с трудным клиентом в чате и получите разбор ответов.">
+<style>
+:root {
+  --bg: #fafaf7;
+  --text: #1c1f23;
+  --muted: #5b626b;
+  --accent: #0f766e;
+  --accent-text: #ffffff;
+  --surface: #eceae4;
+  --radius: 14px;
+}
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-size: 17px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+  hyphens: auto;
+}
+section { padding: 48px 0; }
+.wrap { max-width: 720px; margin: 0 auto; padding: 0 16px; }
+h1, h2, h3 { line-height: 1.2; margin: 0 0 16px; }
+h1 { font-size: 2rem; }
+h2 { font-size: 1.5rem; }
+p { margin: 0 0 16px; }
+.eyebrow {
+  margin: 0 0 8px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+.lead { font-size: 1.15rem; color: var(--muted); }
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 12px 24px;
+  background: var(--accent);
+  color: var(--accent-text);
+  border-radius: var(--radius);
+  font-weight: 600;
+  text-decoration: none;
+}
+.btn:focus-visible { outline: 3px solid var(--text); outline-offset: 2px; }
+.chat { display: flex; flex-direction: column; gap: 12px; }
+.bubble {
+  max-width: 85%;
+  padding: 12px 16px;
+  border-radius: var(--radius);
+}
+.bubble--client { align-self: flex-start; background: var(--surface); color: var(--text); }
+.bubble--agent { align-self: flex-end; background: var(--accent); color: var(--accent-text); }
+.bubble-note { margin-top: 4px; font-size: 0.8rem; color: var(--muted); }
+.steps {
+  display: flex;
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.steps > * { flex: 1; }
+.card {
+  padding: 16px;
+  background: var(--surface);
+  border-radius: var(--radius);
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+footer { padding: 32px 0; color: var(--muted); font-size: 0.9rem; }
+@media (max-width: 640px) {
+  .steps { flex-direction: column; }
+  h1 { font-size: 1.65rem; }
+}
+</style>
+</head>
+<body>
+<section id="hero">
+  <div class="wrap">
+    <!-- TASK 2 -->
+  </div>
+</section>
+<section id="problem">
+  <div class="wrap">
+    <!-- TASK 3 -->
+  </div>
+</section>
+<section id="how">
+  <div class="wrap">
+    <!-- TASK 3 -->
+  </div>
+</section>
+<section id="try">
+  <div class="wrap">
+    <!-- TASK 4 -->
+  </div>
+</section>
+<footer>
+  <div class="wrap">
+    <!-- TASK 4 -->
+  </div>
+</footer>
+</body>
+</html>
