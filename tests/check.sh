@@ -38,13 +38,16 @@ check "шаг про CSV"                     'CSV'
 check_count "подписи «данные вымышлены»" 'Данные вымышлены' 2
 check_absent "нет обещания срока в часах" 'за [0-9]+ час'
 
-check "mailto на заглушку"              'href="mailto:tilt-detector@example\.com\?subject=%D0'
+check "mailto с темой"                  'href="mailto:[^"@]+@[^"?]+\?subject=%D0'
 check "в письме есть тело"              'mailto:[^"]*&(amp;)?body='
 check "переносы строк в теле"           'mailto:[^"]*%0A'
 check_count "пометки ЗАМЕНИТЬ"          'ЗАМЕНИТЬ на свой адрес' 2
-check "адрес видим текстом"             '>[^<]*tilt-detector@example\.com'
+MAIL_HREF=$(grep -o 'href="mailto:[^"?]*' index.html | head -1 | sed 's/^href="mailto://')
+MAIL_TEXT=$(grep -o 'class="mono cta-mail">[^<]*' index.html | head -1 | sed 's/^[^>]*>//')
+if [ -n "$MAIL_HREF" ] && [ "$MAIL_HREF" = "$MAIL_TEXT" ]; then ok "адрес в mailto и текстом совпадает"; else bad "адрес в mailto ($MAIL_HREF) и текстом ($MAIL_TEXT) не совпадает"; fi
+if grep -q 'example\.com' index.html; then echo "WARN: заглушка адреса — заменить перед показом"; fi
 check "тема видна текстом"              'Разбор сделок — Тильт-детектор'
-check "первые 10 бесплатно"             'Первые 10 разборов'
+check "первые 10 бесплатно (в призыве)" '<h2>Первые 10 разборов'
 check "удаление за 30 дней"             '30 дней'
 check "кому не подойдёт"                'не про вас|не подойд'
 check "дневник: скоро"                  '[Сс]коро'
