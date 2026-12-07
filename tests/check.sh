@@ -24,4 +24,9 @@ check_absent "нет скриптов"            '<script'
 check_absent "нет внешних стилей"      '<link[^>]+stylesheet|@import'
 check_absent "нет внешних ресурсов"    '(src|href)="https?:|url\(https?:'
 
+check "заголовок про правила и деньги"  '<h1[^>]*>[^<]*по правилам'
+check "кнопка ведёт к призыву"          'href="#cta"[^>]*class="[^"]*btn|class="[^"]*btn[^"]*"[^>]*href="#cta"'
+check "для кого: крипта и акции"        'крипт[^<]*акци|акци[^<]*крипт'
+check_count "подписи «данные вымышлены»" 'Данные вымышлены' 1
+
 [ "$FAILED" -eq 0 ] || exit 1

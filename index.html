@@ -78,6 +78,14 @@ footer { border-top: 1px solid var(--border); padding: 32px 0; }
   .grid-2 { grid-template-columns: repeat(2, 1fr); gap: 32px; }
   .grid-3 { grid-template-columns: repeat(3, 1fr); gap: 28px; }
 }
+.hero-grid { align-items: center; }
+.hero h1 { font-size: clamp(2rem, 1.2rem + 3.4vw, 3.25rem); line-height: 1.12; margin: 12px 0 20px; max-width: 18ch; }
+.hero .btn { margin-top: 28px; }
+.hero .note { margin-top: 12px; }
+.hero-card { padding: 28px; }
+.hero-num { display: block; font-size: clamp(3rem, 2rem + 4vw, 4.5rem); line-height: 1; color: var(--accent); margin: 8px 0 14px; }
+.hero-card p { margin: 0 0 20px; max-width: 40ch; }
+.hero-card .note { margin-top: 16px; }
 </style>
 </head>
 <body>
@@ -85,7 +93,24 @@ footer { border-top: 1px solid var(--border); padding: 32px 0; }
   <div class="container"><span class="logo">Тильт-детектор</span></div>
 </header>
 <main>
-  <section id="hero" class="section"><div class="container"><h2>Hero</h2></div></section>
+  <section id="hero" class="section hero">
+    <div class="container grid-2 hero-grid">
+      <div>
+        <p class="eyebrow">Для трейдеров крипты и акций</p>
+        <h1>Торгуете по правилам, а деньги всё равно уходят?</h1>
+        <p class="lead">Покажем на ваших сделках, в какие моменты это происходит и сколько стоит. Это не слабость, а повторяющийся паттерн — и его можно увидеть.</p>
+        <a class="btn" href="#cta">Получить бесплатный разбор</a>
+        <p class="note">Первые 10 разборов — бесплатно</p>
+      </div>
+      <div class="card hero-card">
+        <p class="eyebrow">Из разбора</p>
+        <span class="mono hero-num">70%</span>
+        <p>после убытка больше 5% вы открываете новую сделку в течение 15 минут</p>
+        <div class="bar" style="--w:70%"><span></span></div>
+        <p class="note">Пример. Данные вымышлены</p>
+      </div>
+    </div>
+  </section>
   <section id="patterns" class="section"><div class="container"><h2>Паттерны</h2></div></section>
   <section id="how" class="section"><div class="container"><h2>Как это работает</h2></div></section>
   <section id="trust" class="section"><div class="container"><h2>Доверие</h2></div></section>
