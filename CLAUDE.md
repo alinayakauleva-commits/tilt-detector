@@ -42,7 +42,7 @@
 
 Сайт раздаёт GitHub Pages прямо из ветки `main` (корень репозитория). После `git push`
 в `main` через минуту-две он обновляется по адресу
-https://alinayakauleva-commits.github.io/landing/.
+https://alinayakauleva-commits.github.io/tilt-detector/.
 
 Отдельной сборки нет: что лежит в `index.html`, то и видно на сайте.
 
@@ -64,7 +64,7 @@ https://alinayakauleva-commits.github.io/landing/.
 
 ### Issue tracker
 
-Задачи хранятся в GitHub Issues репозитория `alinayakauleva-commits/landing`, работа идёт через `gh`. See `docs/agents/issue-tracker.md`.
+Задачи хранятся в GitHub Issues репозитория `alinayakauleva-commits/tilt-detector`, работа идёт через `gh`. See `docs/agents/issue-tracker.md`.
 
 ### Triage labels
 
