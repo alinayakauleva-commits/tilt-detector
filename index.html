@@ -115,6 +115,126 @@ footer { border-top: 1px solid var(--border); padding: 32px 0; }
 .report-total { margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--border); font-weight: 600; }
 .report-total .mono { color: var(--muted); white-space: nowrap; }
 .report .note { margin-top: 12px; }
+
+/* ===== Современный слой: свечение и стекло ===== */
+:root {
+  --glass: linear-gradient(180deg, rgba(255,255,255,0.06), rgba(255,255,255,0.02));
+  --glass-border: rgba(255,255,255,0.09);
+  --glow: rgba(95,212,196,0.35);
+  --accent-2: #8fd8ff;
+  --ease: cubic-bezier(.2,.7,.2,1);
+}
+body {
+  background:
+    radial-gradient(1100px 620px at 78% -8%, rgba(95,212,196,0.16), transparent 60%),
+    radial-gradient(900px 560px at -6% 4%, rgba(110,120,255,0.13), transparent 62%),
+    radial-gradient(800px 600px at 50% 105%, rgba(95,212,196,0.08), transparent 60%),
+    var(--bg);
+  -webkit-font-smoothing: antialiased;
+}
+h1, h2 { letter-spacing: -0.025em; }
+h3 { letter-spacing: -0.01em; }
+
+header.site {
+  position: sticky; top: 0; z-index: 10;
+  background: rgba(15,23,36,0.6);
+  -webkit-backdrop-filter: saturate(160%) blur(14px); backdrop-filter: saturate(160%) blur(14px);
+  border-bottom: 1px solid var(--glass-border);
+}
+.logo::before { box-shadow: 0 0 12px 2px var(--glow); }
+
+.card {
+  background: var(--glass);
+  border: 1px solid var(--glass-border);
+  border-radius: 20px;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.06), 0 24px 48px -28px rgba(0,0,0,0.7);
+  -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+  transition: transform .35s var(--ease), border-color .35s var(--ease), box-shadow .35s var(--ease);
+}
+.card:hover {
+  transform: translateY(-3px);
+  border-color: rgba(95,212,196,0.28);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.08), 0 30px 60px -30px rgba(95,212,196,0.35);
+}
+
+.btn {
+  border-radius: 999px;
+  background: linear-gradient(135deg, var(--accent), var(--accent-2));
+  box-shadow: 0 10px 30px -10px var(--glow), inset 0 1px 0 rgba(255,255,255,0.35);
+  transition: transform .25s var(--ease), box-shadow .25s var(--ease);
+}
+.btn::after { content: "→"; display: inline-block; margin-left: 10px; transition: transform .25s var(--ease); }
+.btn:hover { filter: none; transform: translateY(-1px); box-shadow: 0 16px 40px -12px var(--glow), inset 0 1px 0 rgba(255,255,255,0.4); }
+.btn:hover::after { transform: translateX(4px); }
+
+.bar { background: rgba(255,255,255,0.07); }
+.bar > span { background: linear-gradient(90deg, var(--accent), var(--accent-2)); box-shadow: 0 0 14px rgba(95,212,196,0.45); }
+
+/* Первый экран */
+.hero { position: relative; overflow: hidden; }
+.hero::before {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background-image:
+    linear-gradient(rgba(255,255,255,0.035) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255,255,255,0.035) 1px, transparent 1px);
+  background-size: 56px 56px;
+  -webkit-mask-image: radial-gradient(ellipse 70% 60% at 50% 30%, #000 30%, transparent 75%);
+  mask-image: radial-gradient(ellipse 70% 60% at 50% 30%, #000 30%, transparent 75%);
+}
+.hero .container { position: relative; }
+.hero .eyebrow {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 6px 14px; border-radius: 999px;
+  background: rgba(95,212,196,0.08); border: 1px solid rgba(95,212,196,0.25);
+  font-size: 0.72rem;
+}
+.hero .eyebrow::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 8px var(--accent); }
+.hero-card .eyebrow { padding: 0; background: none; border: 0; }
+.hero-card .eyebrow::before { display: none; }
+.hero h1 { font-size: clamp(2.25rem, 1rem + 4.6vw, 4.25rem); line-height: 1.04; letter-spacing: -0.035em; max-width: 16ch; margin: 20px 0 24px; }
+.grad {
+  background: linear-gradient(100deg, #ffffff 0%, var(--accent) 55%, var(--accent-2) 100%);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+.hero .lead { color: #c3cedd; }
+.hero-card, .report, .cta-card {
+  border-color: rgba(95,212,196,0.22);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.08), 0 0 0 1px rgba(95,212,196,0.05), 0 40px 100px -40px rgba(95,212,196,0.45);
+}
+.hero-num { font-weight: 600; letter-spacing: -0.04em; text-shadow: 0 0 40px rgba(95,212,196,0.45); }
+
+/* Паттерны и шаги */
+.grid-3 { counter-reset: pat; }
+.pattern { counter-increment: pat; }
+.pattern h3::before {
+  content: "0" counter(pat); display: inline-block; margin-bottom: 14px;
+  padding: 3px 10px; border-radius: 999px; font: 600 0.75rem/1.6 var(--mono); letter-spacing: 0.05em;
+  color: var(--accent); background: rgba(95,212,196,0.1); border: 1px solid rgba(95,212,196,0.28);
+}
+.pattern h3::before { display: table; }
+.pattern .mono { border-top-color: var(--glass-border); }
+.steps li::before { background: rgba(95,212,196,0.1); border-color: rgba(95,212,196,0.45); box-shadow: 0 0 16px -4px var(--glow); }
+.report-total, .cta-soon { border-top-color: var(--glass-border); }
+
+/* Призыв */
+.cta-card { position: relative; overflow: hidden; }
+.cta-card::before {
+  content: ""; position: absolute; inset: -40% -10% auto; height: 80%; pointer-events: none;
+  background: radial-gradient(closest-side, rgba(95,212,196,0.22), transparent);
+}
+.cta-card > * { position: relative; }
+footer { border-top-color: var(--glass-border); }
+
+@media (max-width: 599px) {
+  .btn { padding: 14px 18px; }
+}
+@media (min-width: 900px) {
+  .hero { padding: 120px 0 112px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .card, .btn, .btn::after { transition: none; }
+  .card:hover, .btn:hover { transform: none; }
+}
 </style>
 </head>
 <body>
@@ -126,7 +246,7 @@ footer { border-top: 1px solid var(--border); padding: 32px 0; }
     <div class="container grid-2 hero-grid">
       <div>
         <p class="eyebrow">Для трейдеров крипты и акций</p>
-        <h1>Торгуете по правилам, а деньги всё равно уходят?</h1>
+        <h1>Торгуете по правилам, <span class="grad">а деньги всё равно уходят?</span></h1>
         <p class="lead">Покажем на ваших сделках, в какие моменты это происходит и сколько стоит. Это не слабость, а повторяющийся паттерн — и его можно увидеть.</p>
         <a class="btn" href="#cta">Получить бесплатный разбор</a>
         <p class="note">Бесплатный разбор, мест немного</p>
