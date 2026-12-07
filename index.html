@@ -76,7 +76,7 @@ footer { border-top: 1px solid var(--border); padding: 32px 0; }
 .cta-btn { margin: 28px 0 16px; }
 .cta-mail { overflow-wrap: anywhere; color: var(--text); }
 .cta-soon { margin: 24px auto 0; color: var(--muted); border-top: 1px solid var(--border); padding-top: 20px; }
-@media (min-width: 600px) { .cta-btn { width: auto; } .cta-card { padding: 48px; } }
+@media (min-width: 600px) { .cta-card { padding: 48px; } }
 
 @media (min-width: 600px) {
   .container { padding: 0 32px; }
@@ -95,8 +95,8 @@ footer { border-top: 1px solid var(--border); padding: 32px 0; }
 .hero .note { margin-top: 12px; }
 .hero-card { padding: 28px; }
 .hero-num { display: block; font-size: clamp(3rem, 2rem + 4vw, 4.5rem); line-height: 1; color: var(--accent); margin: 8px 0 14px; }
-.hero-card p { margin: 0 0 20px; max-width: 40ch; }
-.hero-card .note { margin-top: 16px; }
+.hero-card p:not(.eyebrow):not(.note) { margin: 0 0 20px; max-width: 40ch; }
+.hero-card .note { margin: 16px 0 0; }
 .pattern h3 { font-size: 1.15rem; margin-bottom: 8px; }
 .pattern p { color: var(--muted); }
 .pattern .mono { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--border); font-size: 0.85rem; color: var(--accent); }
@@ -107,7 +107,7 @@ footer { border-top: 1px solid var(--border); padding: 32px 0; }
 .steps li::before { content: counter(s); position: absolute; left: 0; top: 0; width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--accent); color: var(--accent); font: 600 0.95rem/32px var(--mono); text-align: center; }
 .report h3 { font-size: 1.1rem; margin-bottom: 16px; }
 .report-row { margin-bottom: 16px; }
-.report-head { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 6px; font-size: 0.95rem; }
+.report-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; margin-bottom: 6px; font-size: 0.95rem; }
 .report-sum { color: var(--muted); white-space: nowrap; }
 .report-total { margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--border); font-weight: 600; }
 .report-total .mono { color: var(--muted); }
@@ -141,7 +141,7 @@ footer { border-top: 1px solid var(--border); padding: 32px 0; }
     <p class="eyebrow">Узнаёте себя?</p>
     <h2>Три момента, которые изнутри не видно</h2>
     <div class="grid-3">
-      <div class="card pattern"><h3>Отыгрыш</h3><p>После неудачной сделки рука сама тянется отыграться, и решение принимает не план, а досада.</p><p class="mono">Новая сделка в течение 15 минут после убытка больше 2% депозита</p></div>
+      <div class="card pattern"><h3>Отыгрыш</h3><p>После неудачной сделки рука сама тянется отыграться, и решение принимает не план, а досада.</p><p class="mono">Новая сделка в течение 15 минут после убытка больше 5% депозита</p></div>
       <div class="card pattern"><h3>Овертрейдинг</h3><p>В день с убытком сделок становится заметно больше, хотя сигналов не прибавилось.</p><p class="mono">В убыточный день сделок в 2–3 раза больше обычного</p></div>
       <div class="card pattern"><h3>Рост позиции</h3><p>После серии удач кажется, что можно рисковать смелее. Именно тогда одна сделка стирает серию.</p><p class="mono">Объём растёт после 3 и более прибыльных сделок подряд</p></div>
     </div>
@@ -159,10 +159,10 @@ footer { border-top: 1px solid var(--border); padding: 32px 0; }
     </div>
     <div class="card report">
       <h3>Разбор: 3 месяца, 214 сделок</h3>
-      <div class="report-row"><div class="report-head"><span>Отыгрыш</span><span class="mono report-sum">23 раза · −760 $</span></div><div class="bar" style="--w:45%"><span></span></div></div>
-      <div class="report-row"><div class="report-head"><span>Овертрейдинг</span><span class="mono report-sum">9 дней · −690 $</span></div><div class="bar" style="--w:40%"><span></span></div></div>
-      <div class="report-row"><div class="report-head"><span>Рост позиции</span><span class="mono report-sum">6 серий · −390 $</span></div><div class="bar" style="--w:25%"><span></span></div></div>
-      <p class="report-total">Эти моменты стоили <span class="mono">−1 840 $</span></p>
+      <div class="report-row"><div class="report-head"><span>Отыгрыш</span><span class="mono report-sum">23 раза · −760 $</span></div><div class="bar" style="--w:45%"><span></span></div></div>
+      <div class="report-row"><div class="report-head"><span>Овертрейдинг</span><span class="mono report-sum">9 дней · −690 $</span></div><div class="bar" style="--w:40%"><span></span></div></div>
+      <div class="report-row"><div class="report-head"><span>Рост позиции</span><span class="mono report-sum">6 серий · −390 $</span></div><div class="bar" style="--w:25%"><span></span></div></div>
+      <p class="report-total">Эти моменты стоили <span class="mono">−1 840 $</span></p>
       <p class="note">Пример. Данные вымышлены</p>
     </div>
   </div></div></section>

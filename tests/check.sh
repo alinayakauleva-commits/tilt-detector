@@ -50,6 +50,7 @@ check "кому не подойдёт"                'не про вас|не �
 check "дневник: скоро"                  '[Сс]коро'
 check "не инвестрекомендация"           'не инвестиционн'
 check "адрес переносится"               'overflow-wrap: *anywhere'
+count=$(grep -o "mailto:" index.html | wc -l | tr -d " "); if [ "$count" -eq 1 ]; then ok "ровно один mailto"; else bad "ровно один mailto ($count)"; fi
 
 
 [ "$FAILED" -eq 0 ] || exit 1
