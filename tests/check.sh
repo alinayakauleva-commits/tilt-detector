@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+export LC_ALL=en_US.UTF-8
+cd "$(dirname "$0")/.." || exit 1
+FAILED=0
+ok() { echo "OK   $1"; }
+bad() { echo "FAIL $1"; FAILED=1; }
+check() { if grep -Eiq -- "$2" index.html 2>/dev/null; then ok "$1"; else bad "$1"; fi; }
+check_absent() { if grep -Eiq -- "$2" index.html 2>/dev/null; then bad "$1"; else ok "$1"; fi; }
+check_count() { local n; n=$(grep -Eio -- "$2" index.html 2>/dev/null | wc -l); if [ "$n" -ge "$3" ]; then ok "$1"; else bad "$1"; fi; }
+
+check "файл существует и это html"     '<!doctype html>'
+check "русский язык"                   '<html lang="ru"'
+check "viewport"                       'name="viewport"'
+check "og:title"                       'property="og:title"'
+check "og:description"                 'property="og:description"'
+check "фон #0f1724"                    '--bg: *#0f1724'
+check "акцент #5fd4c4"                 '--accent: *#5fd4c4'
+check "контейнер 1120px"               'max-width: *1120px'
+check "три колонки на компьютере"      'grid-template-columns: *repeat\(3'
+check "брейкпоинт 900px"               'min-width: *900px'
+check "брейкпоинт 600px"               'min-width: *600px'
+for id in hero patterns how trust cta; do check "секция $id" "<section id=\"$id\""; done
+check_absent "нет скриптов"            '<script'
+check_absent "нет внешних стилей"      '<link[^>]+stylesheet|@import'
+check_absent "нет внешних ресурсов"    '(src|href)="https?:|url\(https?:'
+
+[ "$FAILED" -eq 0 ] || exit 1
