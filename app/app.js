@@ -105,6 +105,7 @@
     var line = row(PATTERN_VIEW[key].title, patternValue(key, report), null, 'span');
 
     var details = el('details', 'pattern');
+    details.dataset.pattern = key;
     var summary = el('summary');
     summary.appendChild(line);
     details.appendChild(summary);
@@ -194,6 +195,7 @@
   }
 
   function renderMessage(text, file) {
+    shown = null; // разбора на экране нет — пересчитывать нечего
     var out = clearResult();
     var p = el('p', 'message', text + ' ');
     p.appendChild(templateLink('Скачать шаблон'));
@@ -285,6 +287,88 @@
     return wrap;
   }
 
+  // ---------- Пороги ----------
+
+  var THRESHOLD_FIELDS = [
+    { key: 'revengeLossMultiple', letter: 'K', name: 'Крупный убыток: больше типичного в … раз', integer: false },
+    { key: 'revengeMinutes', letter: 'M', name: 'Отыгрыш: новая сделка в течение … мин', integer: false },
+    { key: 'overtradeDayMultiple', letter: 'D', name: 'Овертрейдинг: сделок в дне больше обычного в … раз', integer: false },
+    { key: 'growthStreak', letter: 'S', name: 'Рост позиции: прибыльных сделок подряд', integer: true },
+    { key: 'growthSizeMultiple', letter: 'P', name: 'Рост позиции: позиция больше типичной в … раз', integer: false }
+  ];
+
+  var thresholds = Object.assign({}, TiltAnalysis.DEFAULT_THRESHOLDS);
+  var shown = null; // { trades, options } — что сейчас на экране, для пересчёта
+
+  // «1,5» или «1.5» -> 1.5; null, если порог не подходит.
+  function parseThreshold(value, field) {
+    var s = value.trim().replace(',', '.');
+    if (!/^\d+(\.\d+)?$/.test(s)) return null;
+    var n = parseFloat(s);
+    if (field.integer ? (n < 1 || n !== Math.floor(n)) : n <= 0) return null;
+    return n;
+  }
+
+  function thresholdText(n) { return String(n).replace('.', ','); }
+
+  function buildThresholdFields() {
+    var box = document.getElementById('threshold-fields');
+    THRESHOLD_FIELDS.forEach(function (field) {
+      var id = 'threshold-' + field.key;
+      var wrap = el('div', 'threshold');
+      var label = el('label', 'threshold-name', field.letter + ' · ' + field.name);
+      label.htmlFor = id;
+      var input = document.createElement('input');
+      input.id = id;
+      input.type = 'text';
+      input.inputMode = field.integer ? 'numeric' : 'decimal';
+      input.autocomplete = 'off';
+      input.value = thresholdText(thresholds[field.key]);
+      input.addEventListener('input', function () {
+        var n = parseThreshold(input.value, field);
+        input.setAttribute('aria-invalid', n == null ? 'true' : 'false');
+        input.title = n == null ? (field.integer ? 'Целое число от 1' : 'Число больше 0, например 1,5') : '';
+        if (n == null) return;
+        thresholds[field.key] = n;
+        rerender();
+      });
+      wrap.appendChild(label);
+      wrap.appendChild(input);
+      box.appendChild(wrap);
+    });
+    document.getElementById('thresholds-reset').addEventListener('click', function () {
+      thresholds = Object.assign({}, TiltAnalysis.DEFAULT_THRESHOLDS);
+      THRESHOLD_FIELDS.forEach(function (field) {
+        var input = document.getElementById('threshold-' + field.key);
+        input.value = thresholdText(thresholds[field.key]);
+        input.setAttribute('aria-invalid', 'false');
+        input.title = '';
+      });
+      rerender();
+    });
+  }
+
+  // Разбор с текущими порогами. Пороги видны, как только на экране есть разбор.
+  function show(trades, options) {
+    shown = { trades: trades, options: options };
+    render(TiltAnalysis.analyze(trades, thresholds), options);
+    document.getElementById('thresholds').hidden = false;
+  }
+
+  // Пересчёт после смены порога; раскрытые списки остаются раскрытыми.
+  function rerender() {
+    if (!shown) return;
+    var open = Array.prototype.map.call(document.querySelectorAll('details.pattern[open]'),
+      function (d) { return d.dataset.pattern; });
+    show(shown.trades, shown.options);
+    open.forEach(function (key) {
+      var d = document.querySelector('details.pattern[data-pattern="' + key + '"]');
+      if (d) d.open = true;
+    });
+  }
+
+  buildThresholdFields();
+
   function showAccount(file, index) {
     var trades = file.accounts[index].trades;
     if (trades.length === 0) {
@@ -294,7 +378,7 @@
       if (file.accounts.length > 1) document.getElementById('result').appendChild(accountPicker(file, index));
       return;
     }
-    render(TiltAnalysis.analyze(trades), { file: file, accountIndex: index });
+    show(trades, { file: file, accountIndex: index });
   }
 
   function showFile(text) {
@@ -324,7 +408,7 @@
   });
 
   document.getElementById('example-btn').addEventListener('click', function () {
-    render(TiltAnalysis.analyze(TiltExample.build()), { example: true });
+    show(TiltExample.build(), { example: true });
   });
 
   document.getElementById('template-btn').addEventListener('click', downloadTemplate);

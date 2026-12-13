@@ -69,6 +69,21 @@ main.container { padding-top: 32px; padding-bottom: 56px; }
 .occurrence { padding: 8px 0 8px 1.1em; border-top: 1px dashed var(--border); }
 .occurrence-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; font-size: 0.9rem; }
 .occurrence-note { margin-bottom: 0; }
+.thresholds {
+  border: 1px solid var(--border); border-radius: var(--radius); padding: 12px 16px 16px; margin: 0 0 24px; max-width: 720px;
+}
+.thresholds legend { padding: 0 6px; color: var(--muted); font-size: 0.85rem; }
+.threshold-fields { display: grid; gap: 10px; grid-template-columns: 1fr; margin-bottom: 12px; }
+@media (min-width: 600px) { .threshold-fields { grid-template-columns: 1fr 1fr; } }
+.threshold { display: flex; align-items: center; gap: 8px; font-size: 0.9rem; }
+.threshold-name { flex: 1; }
+.threshold input {
+  width: 4.5em; font: 1rem var(--mono); text-align: right; color: var(--text); background: var(--surface);
+  border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px;
+}
+.threshold input:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.threshold input[aria-invalid="true"] { border-color: var(--muted); border-style: dashed; }
+.threshold-error { font-size: 0.8rem; color: var(--muted); }
 .account-picker { display: block; margin-bottom: 12px; color: var(--muted); }
 .account-picker select {
   font: inherit; color: var(--text); background: var(--surface);
@@ -114,6 +129,11 @@ main.container { padding-top: 32px; padding-bottom: 56px; }
     <button type="button" class="btn btn-secondary" id="example-btn">Пример</button>
     <button type="button" class="link-btn" id="template-btn">Скачать шаблон</button>
   </div>
+  <fieldset id="thresholds" class="thresholds" hidden>
+    <legend>Пороги</legend>
+    <div class="threshold-fields" id="threshold-fields"></div>
+    <button type="button" class="link-btn" id="thresholds-reset">Вернуть по умолчанию</button>
+  </fieldset>
   <div id="result" aria-live="polite"></div>
 </main>
 <script src="csv.js"></script>
