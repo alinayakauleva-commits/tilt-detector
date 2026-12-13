@@ -31,6 +31,12 @@
     return s.length % 2 ? s[mid] : (s[mid - 1] + s[mid]) / 2;
   }
 
+  // Порядок по времени закрытия, не зависящий от порядка строк в файле:
+  // при равном времени худший результат идёт позже (убыток обрывает серию прибыльных).
+  function byClose(a, b) {
+    return a.closeTime - b.closeTime || b.pnl - a.pnl;
+  }
+
   function sumPnl(trades) {
     return trades.reduce(function (acc, t) { return acc + t.pnl; }, 0);
   }
@@ -55,7 +61,7 @@
     var windowMs = th.revengeMinutes * MINUTE;
     var bigLosses = trades
       .filter(function (t) { return t.pnl < 0 && -t.pnl > limit; })
-      .sort(function (a, b) { return a.closeTime - b.closeTime; });
+      .sort(byClose);
 
     // Для каждой сделки: крупный убыток, в окно которого она открыта.
     var triggerOf = new Map();
@@ -148,30 +154,29 @@
   function findGrowth(trades, base, th) {
     if (!base.typicalSize.enough) return { status: 'few-trades', occurrences: [] };
 
-    var byClose = trades.slice().sort(function (a, b) { return a.closeTime - b.closeTime; });
-    // streak[i] — прибыльных подряд среди первых i закрытых сделок, считая с конца.
-    var streak = [0];
-    byClose.forEach(function (t, i) { streak.push(t.pnl > 0 ? streak[i] + 1 : 0); });
+    var closed = trades.slice().sort(byClose);
+    // winsInRow[i] — сколько прибыльных подряд в конце первых i закрытых сделок.
+    var winsInRow = [0];
+    closed.forEach(function (t, i) { winsInRow.push(t.pnl > 0 ? winsInRow[i] + 1 : 0); });
 
-    function closedBefore(time) {
-      var lo = 0, hi = byClose.length;
+    // Сколько сделок закрыто к моменту time (двоичный поиск).
+    function closedBy(time) {
+      var lo = 0, hi = closed.length;
       while (lo < hi) {
         var mid = (lo + hi) >> 1;
-        if (byClose[mid].closeTime <= time) lo = mid + 1; else hi = mid;
+        if (closed[mid].closeTime <= time) lo = mid + 1; else hi = mid;
       }
       return lo;
     }
 
     var limit = base.typicalSize.value * th.growthSizeMultiple;
-    var occurrences = trades
-      .filter(function (t) {
-        if (t.openTime == null || positionSize(t) <= limit) return false;
-        return streak[closedBefore(t.openTime)] >= th.growthStreak;
-      })
-      .sort(function (a, b) { return a.openTime - b.openTime; })
-      .map(function (t) {
-        return { trade: t, streak: streak[closedBefore(t.openTime)], trades: [t], result: t.pnl };
-      });
+    var occurrences = [];
+    trades.forEach(function (t) {
+      if (t.openTime == null || positionSize(t) <= limit) return;
+      var streak = winsInRow[closedBy(t.openTime)];
+      if (streak >= th.growthStreak) occurrences.push({ trade: t, streak: streak, trades: [t], result: t.pnl });
+    });
+    occurrences.sort(function (a, b) { return a.trade.openTime - b.trade.openTime; });
 
     return { status: 'ok', occurrences: occurrences };
   }
