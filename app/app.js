@@ -98,16 +98,69 @@
     return items.sort(function (a, b) { return a.time - b.time; });
   }
 
-  // Строка паттерна; если есть срабатывания — раскрывается в их список.
+  // ---------- Пояснения к паттернам ----------
+
+  // «в 2 раза», «в 1,5 раза», «в 5 раз».
+  function times(n) {
+    var word = n === Math.floor(n) ? plural(n, ['раз', 'раза', 'раз']) : 'раза';
+    return 'в ' + thresholdText(n) + '\u00a0' + word;
+  }
+
+  // Базовая величина в цифрах, если валюта одна и данных хватает: « — от 56 $».
+  function concrete(report, pick) {
+    if (report.currencies.length !== 1) return '';
+    var value = pick(report.currencies[0]);
+    return value == null ? '' : value;
+  }
+
+  // Что значит паттерн — простыми словами, на «вы», с текущими порогами.
+  // Только определение: без советов и оценок.
+  var DEFINE = {
+    revenge: function (report) {
+      var th = report.thresholds;
+      var limit = concrete(report, function (c) {
+        return c.base.typicalLoss.enough
+          ? ' Сейчас это убыток больше ' + money(c.base.typicalLoss.value * th.revengeLossMultiple, c.currency).replace(/^\+/, '') + '.'
+          : null;
+      });
+      return 'Новая сделка в течение ' + th.revengeMinutes + '\u00a0мин после крупного для вас убытка — больше вашего обычного ' +
+        times(th.revengeLossMultiple) + '.' + limit;
+    },
+    overtrading: function (report) {
+      var th = report.thresholds;
+      var usual = concrete(report, function (c) {
+        return c.base.usualDay.enough ? ' (' + c.base.usualDay.value + ')' : null;
+      });
+      return 'Убыточный день, в котором сделок больше вашего обычного дня' + usual + ' ' + times(th.overtradeDayMultiple) +
+        '. Считаются сделки сверх обычного количества.';
+    },
+    growth: function (report) {
+      var th = report.thresholds;
+      var size = concrete(report, function (c) {
+        return c.base.typicalSize.enough ? ' (' + money(Math.round(c.base.typicalSize.value), c.currency).replace(/^\+/, '') + ')' : null;
+      });
+      return 'Сделка крупнее вашей обычной' + size + ' ' + times(th.growthSizeMultiple) + ' сразу после ' + th.growthStreak +
+        '\u00a0' + plural(th.growthStreak, ['прибыльной', 'прибыльных', 'прибыльных']) + ' подряд.';
+    }
+  };
+
+  // Строка паттерна с пояснением; если есть срабатывания — раскрывается в их список.
   function patternBlock(key, report) {
     var items = occurrenceItems(key, report);
-    if (items.length === 0) return row(PATTERN_VIEW[key].title, patternValue(key, report));
+    var definition = el('span', 'pattern-def', DEFINE[key](report));
+    if (items.length === 0) {
+      var plain = el('div', 'pattern pattern-static');
+      plain.appendChild(row(PATTERN_VIEW[key].title, patternValue(key, report)));
+      plain.appendChild(definition);
+      return plain;
+    }
     var line = row(PATTERN_VIEW[key].title, patternValue(key, report), null, 'span');
 
     var details = el('details', 'pattern');
     details.dataset.pattern = key;
     var summary = el('summary');
     summary.appendChild(line);
+    summary.appendChild(definition);
     details.appendChild(summary);
     var list = el('ol', 'occurrences');
     items.forEach(function (item) {
@@ -244,6 +297,9 @@
     var totals = report.currencies.map(function (c) { return money(c.total, c.currency); });
     card.appendChild(row('Итого', totals.join(' · '), 'result-total'));
     out.appendChild(card);
+    out.appendChild(el('p', 'note result-caption',
+      '«Результат этих сделок» — сумма результатов сделок под паттерном со своим знаком. Это не «сколько вы потеряли»: ' +
+      'сумма бывает и в плюсе. В «Итого» сделка, попавшая в несколько паттернов, учтена один раз.'));
   }
 
   function downloadTemplate() {
