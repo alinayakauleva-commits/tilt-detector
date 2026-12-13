@@ -51,6 +51,7 @@
     Object.keys(specials).forEach(function (kind) {
       specials[kind].forEach(function (i) { days[i].kind = kind; });
     });
+    days[specials.over[0]].withRevenge = true;
 
     // Сколько сделок в особые дни, и сколько остаётся на обычные.
     days.forEach(function (day) {
@@ -123,7 +124,12 @@
       }
       if (day.kind === 'over') {
         for (i = 0; i < day.count; i++) {
-          addTrade({ pnl: rng() < 0.35 ? between(5, 35) : -between(8, 45), hold: between(4, 20), gap: between(16, 30) });
+          var opts = { pnl: rng() < 0.35 ? between(5, 35) : -between(8, 45), hold: between(4, 20), gap: between(16, 30) };
+          // В одном дне овертрейдинга посреди дня случается и отыгрыш: крупный убыток
+          // и сделка через 5 минут. Обе сделки попадают в оба паттерна.
+          // Случайные числа уже взяты, поэтому остальные сделки примера не меняются.
+          if (day.withRevenge && i === 5) { opts.pnl = -120; opts.gap = 5; }
+          addTrade(opts);
         }
       }
       if (day.kind === 'growth') {

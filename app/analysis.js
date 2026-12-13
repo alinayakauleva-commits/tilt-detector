@@ -16,8 +16,11 @@
 
   var DEFAULT_THRESHOLDS = {
     revengeLossMultiple: 2, // K: убыток больше типичного в K раз
-    revengeMinutes: 15      // M: окно после закрытия крупного убытка
+    revengeMinutes: 15,     // M: окно после закрытия крупного убытка
+    overtradeDayMultiple: 2 // D: сделок в дне больше обычного в D раз
   };
+
+  var DAY = 24 * 60 * MINUTE;
 
   function median(values) {
     if (values.length === 0) return null;
@@ -89,8 +92,46 @@
     return { status: 'ok', occurrences: occurrences };
   }
 
+  // Сделки по дням открытия. Сделки без открытия не входят.
+  function tradingDays(trades) {
+    var days = new Map();
+    trades.forEach(function (t) {
+      if (t.openTime == null) return;
+      var day = Math.floor(t.openTime / DAY) * DAY;
+      if (!days.has(day)) days.set(day, []);
+      days.get(day).push(t);
+    });
+    return days;
+  }
+
+  // Обычный торговый день: медиана числа сделок в день, дробная — вверх.
+  function usualDay(days) {
+    if (days.size < MIN_SAMPLE) return { enough: false, value: null };
+    var counts = Array.from(days.values()).map(function (d) { return d.length; });
+    return { enough: true, value: Math.ceil(median(counts)) };
+  }
+
+  // Овертрейдинг: день с отрицательной суммой, где сделок больше обычного в D раз.
+  // «Лишние» сделки — все после первых N по времени открытия, N — обычный день.
+  function findOvertrading(trades, base, th) {
+    if (!base.usualDay.enough) return { status: 'few-days', occurrences: [] };
+
+    var n = base.usualDay.value;
+    var occurrences = [];
+    base.days.forEach(function (dayTrades, day) {
+      if (dayTrades.length <= n * th.overtradeDayMultiple) return;
+      if (sumPnl(dayTrades) >= 0) return;
+      var extra = dayTrades.slice().sort(function (a, b) { return a.openTime - b.openTime; }).slice(n);
+      occurrences.push({ day: day, dayCount: dayTrades.length, trades: extra, result: sumPnl(extra) });
+    });
+    occurrences.sort(function (a, b) { return a.day - b.day; });
+
+    return { status: 'ok', occurrences: occurrences };
+  }
+
   var PATTERNS = [
-    { key: 'revenge', find: findRevenge }
+    { key: 'revenge', find: findRevenge },
+    { key: 'overtrading', find: findOvertrading }
   ];
 
   function groupByCurrency(trades) {
@@ -113,7 +154,8 @@
     });
 
     var currencies = groupByCurrency(trades).map(function (g) {
-      var base = { typicalLoss: typicalLoss(g.trades) };
+      var days = tradingDays(g.trades);
+      var base = { typicalLoss: typicalLoss(g.trades), days: days, usualDay: usualDay(days) };
       var patterns = {};
       PATTERNS.forEach(function (p) {
         var found = p.find(g.trades, base, th);

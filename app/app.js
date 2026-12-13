@@ -6,8 +6,19 @@
   var CURRENCY_SIGNS = { USD: '$', EUR: '€', BTC: 'BTC' };
 
   var PATTERN_VIEW = {
-    revenge: { title: 'Отыгрыш', unit: ['раз', 'раза', 'раз'] }
+    revenge: { title: 'Отыгрыш', unit: ['раз', 'раза', 'раз'] },
+    overtrading: { title: 'Овертрейдинг', unit: ['день', 'дня', 'дней'] }
   };
+
+  var NOT_ENOUGH = {
+    'few-trades': 'мало сделок для сравнения',
+    'few-days': 'мало дней для сравнения'
+  };
+
+  // «мало … для сравнения», с валютой, если валют несколько.
+  function notEnough(status, currency, report) {
+    return (report.currencies.length > 1 ? currency + ': ' : '') + NOT_ENOUGH[status];
+  }
 
   var numberFormat = new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 2 });
 
@@ -52,8 +63,8 @@
     var notes = [];
     report.currencies.forEach(function (c) {
       var p = c.patterns[key];
-      if (p.status === 'few-trades') {
-        notes.push(report.currencies.length > 1 ? c.currency + ': мало сделок для сравнения' : 'мало сделок для сравнения');
+      if (p.status !== 'ok') {
+        notes.push(notEnough(p.status, c.currency, report));
         return;
       }
       count += p.occurrences.length;
@@ -79,7 +90,7 @@
     var losses = report.currencies.map(function (c) {
       return c.base.typicalLoss.enough
         ? money(-c.base.typicalLoss.value, c.currency)
-        : (report.currencies.length > 1 ? c.currency + ': ' : '') + 'мало сделок для сравнения';
+        : notEnough('few-trades', c.currency, report);
     });
     out.appendChild(el('p', 'note', 'Типичный убыток: ' + losses.join(' · ')));
 
