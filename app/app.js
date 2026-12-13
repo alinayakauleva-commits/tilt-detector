@@ -101,8 +101,8 @@
   // Строка паттерна; если есть срабатывания — раскрывается в их список.
   function patternBlock(key, report) {
     var items = occurrenceItems(key, report);
-    var line = row(PATTERN_VIEW[key].title, patternValue(key, report));
-    if (items.length === 0) return line;
+    if (items.length === 0) return row(PATTERN_VIEW[key].title, patternValue(key, report));
+    var line = row(PATTERN_VIEW[key].title, patternValue(key, report), null, 'span');
 
     var details = el('details', 'pattern');
     var summary = el('summary');
@@ -142,8 +142,9 @@
     return node;
   }
 
-  function row(label, value, extraClass) {
-    var r = el('div', 'result-row' + (extraClass ? ' ' + extraClass : ''));
+  // tag: 'div' или 'span' (внутри <summary> допустим только строчный элемент).
+  function row(label, value, extraClass, tag) {
+    var r = el(tag || 'div', 'result-row' + (extraClass ? ' ' + extraClass : ''));
     r.appendChild(el('span', 'result-label', label));
     r.appendChild(el('span', 'mono result-value', value));
     return r;
