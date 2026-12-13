@@ -195,7 +195,8 @@
   }
 
   function renderMessage(text, file) {
-    shown = null; // разбора на экране нет — пересчитывать нечего
+    shown = null; // разбора на экране нет — пересчитывать нечего, пороги прячем
+    document.getElementById('thresholds').hidden = true;
     var out = clearResult();
     var p = el('p', 'message', text + ' ');
     p.appendChild(templateLink('Скачать шаблон'));
@@ -291,14 +292,23 @@
 
   var THRESHOLD_FIELDS = [
     { key: 'revengeLossMultiple', letter: 'K', name: 'Крупный убыток: больше типичного в … раз', integer: false },
-    { key: 'revengeMinutes', letter: 'M', name: 'Отыгрыш: новая сделка в течение … мин', integer: false },
-    { key: 'overtradeDayMultiple', letter: 'D', name: 'Овертрейдинг: сделок в дне больше обычного в … раз', integer: false },
+    { key: 'revengeMinutes', letter: 'M', name: 'Отыгрыш: новая сделка в течение … мин', integer: true },
+    { key: 'overtradeDayMultiple', letter: 'D', name: 'Овертрейдинг: в убыточный день сделок больше обычного в … раз', integer: false },
     { key: 'growthStreak', letter: 'S', name: 'Рост позиции: прибыльных сделок подряд', integer: true },
     { key: 'growthSizeMultiple', letter: 'P', name: 'Рост позиции: позиция больше типичной в … раз', integer: false }
   ];
 
   var thresholds = Object.assign({}, TiltAnalysis.DEFAULT_THRESHOLDS);
   var shown = null; // { trades, options } — что сейчас на экране, для пересчёта
+  var RERENDER_DELAY = 300; // мс после ввода: не перерисовывать и не озвучивать разбор на каждую цифру
+  var rerenderTimer = null;
+
+  // Поле порога: верное значение или текст ошибки под ним (виден и на телефоне).
+  function setThresholdState(input, field, n) {
+    var error = document.getElementById(input.id + '-error');
+    input.setAttribute('aria-invalid', n == null ? 'true' : 'false');
+    error.textContent = n == null ? (field.integer ? 'Нужно целое число от 1' : 'Нужно число больше 0, например 1,5') : '';
+  }
 
   // «1,5» или «1.5» -> 1.5; null, если порог не подходит.
   function parseThreshold(value, field) {
@@ -324,26 +334,31 @@
       input.inputMode = field.integer ? 'numeric' : 'decimal';
       input.autocomplete = 'off';
       input.value = thresholdText(thresholds[field.key]);
+      input.setAttribute('aria-describedby', id + '-error');
+      var error = el('div', 'threshold-error');
+      error.id = id + '-error';
+      error.setAttribute('aria-live', 'polite');
       input.addEventListener('input', function () {
         var n = parseThreshold(input.value, field);
-        input.setAttribute('aria-invalid', n == null ? 'true' : 'false');
-        input.title = n == null ? (field.integer ? 'Целое число от 1' : 'Число больше 0, например 1,5') : '';
+        setThresholdState(input, field, n);
         if (n == null) return;
         thresholds[field.key] = n;
-        rerender();
+        clearTimeout(rerenderTimer);
+        rerenderTimer = setTimeout(rerender, RERENDER_DELAY);
       });
       wrap.appendChild(label);
       wrap.appendChild(input);
       box.appendChild(wrap);
+      box.appendChild(error);
     });
     document.getElementById('thresholds-reset').addEventListener('click', function () {
       thresholds = Object.assign({}, TiltAnalysis.DEFAULT_THRESHOLDS);
       THRESHOLD_FIELDS.forEach(function (field) {
         var input = document.getElementById('threshold-' + field.key);
         input.value = thresholdText(thresholds[field.key]);
-        input.setAttribute('aria-invalid', 'false');
-        input.title = '';
+        setThresholdState(input, field, thresholds[field.key]);
       });
+      clearTimeout(rerenderTimer);
       rerender();
     });
   }
