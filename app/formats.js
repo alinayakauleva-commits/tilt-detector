@@ -191,7 +191,6 @@
     { key: 'closeBy', names: ['closeby'] }
   ];
 
-  var EVENTS = ['OPENED', 'CLOSED', 'MODIFIED', 'SWAP', 'DIVIDEND'];
 
   function matchJournal(headerFields) {
     var names = headerFields.map(normalizeName);
@@ -212,15 +211,15 @@
     return parseCurrency(value.trim().replace(/^d(?=[A-Z]{3,5}$)/, ''));
   }
 
-  // Одна строка журнала -> { event } | { skip: true } для правок и свопов | { problem }.
+  // Одна строка журнала -> { event } | { skip: true } | { problem }.
+  // Нужны только открытия и закрытия; правки, свопы, дивиденды и прочие события пропускаются молча.
   function journalRow(record, columns, dialect) {
     if (record.broken) return { problem: 'кавычки' };
     var f = record.fields;
     var get = function (key) { return columns[key] == null ? '' : (f[columns[key]] || ''); };
     var type = [get('status'), get('executionType')].map(function (v) { return v.trim().toUpperCase(); })
-      .filter(function (v) { return EVENTS.indexOf(v) >= 0; })[0];
-    if (!type) return { problem: 'тип события' };
-    if (type !== 'OPENED' && type !== 'CLOSED') return { skip: true };
+      .filter(function (v) { return v === 'OPENED' || v === 'CLOSED'; })[0];
+    if (!type) return { skip: true };
 
     var id = get('id').trim();
     var time = parseTime(get('time'));

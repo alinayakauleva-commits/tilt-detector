@@ -183,7 +183,12 @@
       option.selected = i === selected;
       select.appendChild(option);
     });
-    select.addEventListener('change', function () { showAccount(file, Number(select.value)); });
+    select.addEventListener('change', function () {
+      showAccount(file, Number(select.value));
+      // список перерисован заново — возвращаем на него фокус клавиатуры
+      var again = document.querySelector('.account-picker select');
+      if (again) again.focus();
+    });
     wrap.appendChild(select);
     return wrap;
   }
@@ -191,7 +196,9 @@
   function showAccount(file, index) {
     var trades = file.accounts[index].trades;
     if (trades.length === 0) {
-      renderMessage('В этом счёте нет ни одной закрытой сделки.', file);
+      renderMessage(file.accounts.length > 1
+        ? 'В этом счёте нет ни одной закрытой сделки.'
+        : 'В файле не нашлось ни одной целой сделки. Проверьте файл по шаблону.', file);
       if (file.accounts.length > 1) document.getElementById('result').appendChild(accountPicker(file, index));
       return;
     }
@@ -206,7 +213,7 @@
       return;
     }
     if (file.accounts.length === 0) {
-      renderMessage('В файле не нашлось ни одной закрытой сделки. Проверьте файл по шаблону.', file);
+      renderMessage('В файле не нашлось ни одной целой сделки. Проверьте файл по шаблону.', file);
       return;
     }
     showAccount(file, 0);
