@@ -7,7 +7,8 @@
 
   var PATTERN_VIEW = {
     revenge: { title: 'Отыгрыш', unit: ['раз', 'раза', 'раз'] },
-    overtrading: { title: 'Овертрейдинг', unit: ['день', 'дня', 'дней'] }
+    overtrading: { title: 'Овертрейдинг', unit: ['день', 'дня', 'дней'] },
+    growth: { title: 'Рост позиции', unit: ['сделка', 'сделки', 'сделок'] }
   };
 
   var NOT_ENOUGH = {

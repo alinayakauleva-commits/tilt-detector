@@ -17,7 +17,9 @@
   var DEFAULT_THRESHOLDS = {
     revengeLossMultiple: 2, // K: убыток больше типичного в K раз
     revengeMinutes: 15,     // M: окно после закрытия крупного убытка
-    overtradeDayMultiple: 2 // D: сделок в дне больше обычного в D раз
+    overtradeDayMultiple: 2, // D: сделок в дне больше обычного в D раз
+    growthStreak: 3,         // S: прибыльных сделок подряд до открытия
+    growthSizeMultiple: 1.5  // P: позиция больше типичной в P раз
   };
 
   var DAY = 24 * 60 * MINUTE;
@@ -129,9 +131,55 @@
     return { status: 'ok', occurrences: occurrences };
   }
 
+  function positionSize(t) {
+    return Math.abs(t.quantity * t.price);
+  }
+
+  // Типичный размер позиции: медиана модуля «объём × цена». Сделки без открытия не входят.
+  function typicalSize(trades) {
+    var sizes = trades.filter(function (t) { return t.openTime != null; }).map(positionSize);
+    if (sizes.length < MIN_SAMPLE) return { enough: false, value: null };
+    return { enough: true, value: median(sizes) };
+  }
+
+  // Рост позиции: сделка, к открытию которой закрыто S или больше прибыльных подряд
+  // (серия по времени закрытия, её обрывает результат ≤ 0), и которая больше
+  // типичного размера в P раз.
+  function findGrowth(trades, base, th) {
+    if (!base.typicalSize.enough) return { status: 'few-trades', occurrences: [] };
+
+    var byClose = trades.slice().sort(function (a, b) { return a.closeTime - b.closeTime; });
+    // streak[i] — прибыльных подряд среди первых i закрытых сделок, считая с конца.
+    var streak = [0];
+    byClose.forEach(function (t, i) { streak.push(t.pnl > 0 ? streak[i] + 1 : 0); });
+
+    function closedBefore(time) {
+      var lo = 0, hi = byClose.length;
+      while (lo < hi) {
+        var mid = (lo + hi) >> 1;
+        if (byClose[mid].closeTime <= time) lo = mid + 1; else hi = mid;
+      }
+      return lo;
+    }
+
+    var limit = base.typicalSize.value * th.growthSizeMultiple;
+    var occurrences = trades
+      .filter(function (t) {
+        if (t.openTime == null || positionSize(t) <= limit) return false;
+        return streak[closedBefore(t.openTime)] >= th.growthStreak;
+      })
+      .sort(function (a, b) { return a.openTime - b.openTime; })
+      .map(function (t) {
+        return { trade: t, streak: streak[closedBefore(t.openTime)], trades: [t], result: t.pnl };
+      });
+
+    return { status: 'ok', occurrences: occurrences };
+  }
+
   var PATTERNS = [
     { key: 'revenge', find: findRevenge },
-    { key: 'overtrading', find: findOvertrading }
+    { key: 'overtrading', find: findOvertrading },
+    { key: 'growth', find: findGrowth }
   ];
 
   function groupByCurrency(trades) {
@@ -155,7 +203,12 @@
 
     var currencies = groupByCurrency(trades).map(function (g) {
       var days = tradingDays(g.trades);
-      var base = { typicalLoss: typicalLoss(g.trades), days: days, usualDay: usualDay(days) };
+      var base = {
+        typicalLoss: typicalLoss(g.trades),
+        typicalSize: typicalSize(g.trades),
+        days: days,
+        usualDay: usualDay(days)
+      };
       var patterns = {};
       PATTERNS.forEach(function (p) {
         var found = p.find(g.trades, base, th);
