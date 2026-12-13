@@ -184,6 +184,9 @@
     { key: 'status', names: ['status'] },
     { key: 'executionType', names: ['executiontype'] },
     { key: 'account', names: ['accountid'] },
+    // Результат в валюте счёта: если оба столбца есть, весь счёт идёт в одной валюте.
+    { key: 'pnlAccount', names: ['rplacc'] },
+    { key: 'accountCurrency', names: ['accountcurrency'] },
     { key: 'direction', names: ['direction'] },
     { key: 'takeProfit', names: ['takeprofit'] },
     { key: 'stopLoss', names: ['stoploss'] },
@@ -221,12 +224,16 @@
       .filter(function (v) { return v === 'OPENED' || v === 'CLOSED'; })[0];
     if (!type) return { skip: true };
 
+    // Инструменты одного счёта бывают в разных валютах (USD, EUR). Если в журнале
+    // есть результат в валюте счёта, берём его, и весь счёт идёт в одной валюте.
+    var inAccountCurrency = columns.pnlAccount != null && columns.accountCurrency != null;
     var id = get('id').trim();
     var time = parseTime(get('time'));
     var quantity = parseNumber(get('quantity'), dialect);
     var price = parseNumber(get('price'), dialect);
-    var pnl = type === 'CLOSED' ? parseNumber(get('pnl'), dialect) : 0; // rpl в открытии — комиссия
-    var currency = journalCurrency(get('currency'));
+    var pnl = type !== 'CLOSED' ? 0 // rpl в открытии — комиссия
+      : parseNumber(get(inAccountCurrency ? 'pnlAccount' : 'pnl'), dialect);
+    var currency = journalCurrency(get(inAccountCurrency ? 'accountCurrency' : 'currency'));
     var instrument = get('instrument').trim();
 
     if (!id) return { problem: 'id сделки' };

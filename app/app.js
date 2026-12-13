@@ -3,7 +3,7 @@
 (function () {
   'use strict';
 
-  var CURRENCY_SIGNS = { USD: '$', EUR: '€', BTC: 'BTC' };
+  var CURRENCY_SIGNS = { USD: '$', EUR: '€', BTC: 'BTC', BYN: 'Br' };
 
   var PATTERN_VIEW = {
     revenge: { title: 'Отыгрыш', unit: ['раз', 'раза', 'раз'] },
