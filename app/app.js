@@ -18,7 +18,7 @@
 
   // «мало … для сравнения», с валютой, если валют несколько.
   function notEnough(status, currency, report) {
-    return (report.currencies.length > 1 ? currency + ': ' : '') + NOT_ENOUGH[status];
+    return (report.currencies.length > 1 ? (currency || 'без валюты') + ': ' : '') + NOT_ENOUGH[status];
   }
 
   var numberFormat = new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 2 });
@@ -33,7 +33,9 @@
   function money(value, currency) {
     var rounded = Math.round(value * 100) / 100;
     var sign = rounded < 0 ? '−' : rounded > 0 ? '+' : '';
-    return sign + numberFormat.format(Math.abs(rounded)) + ' ' + (CURRENCY_SIGNS[currency] || currency);
+    var amount = sign + numberFormat.format(Math.abs(rounded));
+    if (!currency) return amount; // валюта в файле не указана
+    return amount + '\u00a0' + (CURRENCY_SIGNS[currency] || currency);
   }
 
   function pad(n) { return n < 10 ? '0' + n : String(n); }
@@ -167,7 +169,8 @@
   function showFile(text) {
     var file = TiltFormats.read(text);
     if (file.status === 'unknown-format') {
-      renderMessage('Не узнала формат. Переложите сделки в шаблон.');
+      var missing = file.missing.length ? ' Не нашла столбцы: ' + file.missing.join(', ') + '.' : '';
+      renderMessage('Не узнала формат.' + missing + ' Переименуйте эти столбцы или переложите сделки в шаблон.');
       return;
     }
     if (file.trades.length === 0) {
