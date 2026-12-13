@@ -45,6 +45,96 @@
     return pad(d.getUTCDate()) + '.' + pad(d.getUTCMonth() + 1) + '.' + d.getUTCFullYear();
   }
 
+  function formatDateTime(ms) {
+    var d = new Date(ms);
+    return formatDate(ms) + ' ' + pad(d.getUTCHours()) + ':' + pad(d.getUTCMinutes());
+  }
+
+  var ratioFormat = new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 1 });
+
+  function instruments(trades) {
+    var names = [];
+    trades.forEach(function (t) { if (names.indexOf(t.instrument) < 0) names.push(t.instrument); });
+    return names.length > 3 ? names.slice(0, 3).join(', ') + ' и др.' : names.join(', ');
+  }
+
+  // Срабатывание -> { time, when, instrument, result, note } для списка под паттерном.
+  // Пояснения — только факты, без советов и оценок.
+  var DESCRIBE = {
+    revenge: function (o, c) {
+      var after = o.trades.slice(1);
+      var minutes = Math.round((after[0].openTime - o.trigger.closeTime) / 60000);
+      var note = 'через ' + minutes + '\u00a0мин после убытка ' + money(o.trigger.pnl, c.currency);
+      if (after.length > 1) note += ', всего ' + after.length + '\u00a0' + plural(after.length, ['сделка', 'сделки', 'сделок']) + ' после него';
+      return { time: o.trigger.closeTime, when: formatDateTime(o.trigger.closeTime), instrument: instruments(o.trades), note: note };
+    },
+    overtrading: function (o, c) {
+      return {
+        time: o.day, when: formatDate(o.day), instrument: instruments(o.trades),
+        note: o.dayCount + '\u00a0' + plural(o.dayCount, ['сделка', 'сделки', 'сделок']) + ' при обычных ' + c.base.usualDay.value +
+          ', сверх обычного ' + o.trades.length
+      };
+    },
+    growth: function (o, c) {
+      var ratio = Math.abs(o.trade.quantity * o.trade.price) / c.base.typicalSize.value;
+      return {
+        time: o.trade.openTime, when: formatDateTime(o.trade.openTime), instrument: o.trade.instrument,
+        note: 'после ' + o.streak + '\u00a0' + plural(o.streak, ['прибыльной', 'прибыльных', 'прибыльных']) + ' подряд, позиция ×' + ratioFormat.format(ratio)
+      };
+    }
+  };
+
+  function occurrenceItems(key, report) {
+    var items = [];
+    report.currencies.forEach(function (c) {
+      var p = c.patterns[key];
+      if (p.status !== 'ok') return;
+      p.occurrences.forEach(function (o) {
+        var item = DESCRIBE[key](o, c);
+        item.result = money(o.result, c.currency);
+        items.push(item);
+      });
+    });
+    return items.sort(function (a, b) { return a.time - b.time; });
+  }
+
+  // Строка паттерна; если есть срабатывания — раскрывается в их список.
+  function patternBlock(key, report) {
+    var items = occurrenceItems(key, report);
+    var line = row(PATTERN_VIEW[key].title, patternValue(key, report));
+    if (items.length === 0) return line;
+
+    var details = el('details', 'pattern');
+    var summary = el('summary');
+    summary.appendChild(line);
+    details.appendChild(summary);
+    var list = el('ol', 'occurrences');
+    items.forEach(function (item) {
+      var li = el('li', 'occurrence');
+      var head = el('div', 'occurrence-head');
+      head.appendChild(el('span', 'mono', item.when + ' · ' + item.instrument));
+      head.appendChild(el('span', 'mono occurrence-result', item.result));
+      li.appendChild(head);
+      li.appendChild(el('div', 'note occurrence-note', item.note));
+      list.appendChild(li);
+    });
+    details.appendChild(list);
+    return details;
+  }
+
+  // «Покупки: 80 сделок, −120 $ · Продажи: 40 сделок, −390 $» — только на экране.
+  function sidesText(report) {
+    var parts = [['buy', 'Покупки'], ['sell', 'Продажи'], ['unknown', 'Без направления']]
+      .filter(function (s) { return s[0] !== 'unknown' || report.sides.unknown.count > 0; })
+      .map(function (s) {
+        var g = report.sides[s[0]];
+        var sums = Object.keys(g.sums).map(function (cur) { return money(g.sums[cur], cur); });
+        return s[1] + ': ' + g.count + '\u00a0' + plural(g.count, ['сделка', 'сделки', 'сделок']) +
+          (sums.length ? ', ' + sums.join(', ') : '');
+      });
+    return parts.join(' · ');
+  }
+
   function el(tag, className, text) {
     var node = document.createElement(tag);
     if (className) node.className = className;
@@ -135,6 +225,7 @@
         : notEnough('few-trades', c.currency, report);
     });
     out.appendChild(el('p', 'note', 'Типичный убыток: ' + losses.join(' · ')));
+    out.appendChild(el('p', 'mono sides', sidesText(report)));
 
     var card = el('div', 'card result');
     var head = el('div', 'result-row result-head');
@@ -143,7 +234,7 @@
     card.appendChild(head);
 
     TiltAnalysis.PATTERN_KEYS.forEach(function (key) {
-      card.appendChild(row(PATTERN_VIEW[key].title, patternValue(key, report)));
+      card.appendChild(patternBlock(key, report));
     });
 
     var totals = report.currencies.map(function (c) { return money(c.total, c.currency); });

@@ -197,6 +197,19 @@
     return order.map(function (c) { return { currency: c, trades: groups[c] }; });
   }
 
+  // Разрез «покупки / продажи»: число сделок и результат по валютам.
+  // Сделки без направления (в журнале без открытия) — отдельной группой, чтобы
+  // числа сделок в сумме сходились с общим.
+  function sides(trades) {
+    var groups = { buy: { count: 0, sums: {} }, sell: { count: 0, sums: {} }, unknown: { count: 0, sums: {} } };
+    trades.forEach(function (t) {
+      var g = groups[t.side === 'buy' || t.side === 'sell' ? t.side : 'unknown'];
+      g.count++;
+      g.sums[t.currency] = (g.sums[t.currency] || 0) + t.pnl;
+    });
+    return groups;
+  }
+
   // Разбор сделок одного счёта.
   function analyze(trades, thresholds) {
     var th = Object.assign({}, DEFAULT_THRESHOLDS, thresholds || {});
@@ -244,6 +257,7 @@
         ? { from: Math.min.apply(null, times), to: Math.max.apply(null, times) }
         : null,
       thresholds: th,
+      sides: sides(trades),
       currencies: currencies
     };
   }
