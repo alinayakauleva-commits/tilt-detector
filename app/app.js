@@ -152,7 +152,7 @@
     document.body.appendChild(a);
     a.click();
     a.remove();
-    setTimeout(function () { URL.revokeObjectURL(url); }, 0);
+    setTimeout(function () { URL.revokeObjectURL(url); }, 1000); // Safari и Firefox качают не сразу
   }
 
   // UTF-8, а если файл не в нём (CSV из Excel под Windows) — windows-1251.
@@ -183,8 +183,8 @@
     if (!file) return;
     file.arrayBuffer().then(function (buffer) {
       showFile(decode(buffer));
-    }, function () {
-      renderMessage('Не получилось прочитать файл.');
+    }).catch(function () {
+      renderMessage('Не получилось прочитать файл. Проверьте его по шаблону.');
     });
     fileInput.value = ''; // тот же файл можно выбрать снова
   });

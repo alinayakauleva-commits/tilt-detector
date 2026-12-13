@@ -44,7 +44,8 @@
           if (c === '\n') line++;
           field += c;
         }
-      } else if (c === '"' && field === '') {
+      } else if (c === '"' && field.trim() === '') {
+        field = ''; // пробелы перед открывающей кавычкой не входят в поле
         inQuotes = true;
       } else if (c === delimiter) {
         fields.push(field);
