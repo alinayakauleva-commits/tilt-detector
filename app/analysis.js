@@ -40,36 +40,48 @@
 
   // Отыгрыш: эпизод — крупный убыток и все сделки, открытые после его закрытия
   // не позже чем через M минут. Сделка относится к последнему крупному убытку
-  // перед ней и попадает максимум в один эпизод.
+  // перед ней и попадает максимум в один эпизод. Если крупный убыток сам открыт
+  // в окне предыдущего, он не начинает новый эпизод, а продолжает текущий:
+  // сделки после него входят в тот же эпизод.
   function findRevenge(trades, base, th) {
     if (!base.typicalLoss.enough) return { status: 'few-trades', occurrences: [] };
 
     var limit = base.typicalLoss.value * th.revengeLossMultiple;
-    var window = th.revengeMinutes * MINUTE;
+    var windowMs = th.revengeMinutes * MINUTE;
     var bigLosses = trades
       .filter(function (t) { return t.pnl < 0 && -t.pnl > limit; })
       .sort(function (a, b) { return a.closeTime - b.closeTime; });
 
-    var followers = new Map(); // крупный убыток -> сделки после него
+    // Для каждой сделки: крупный убыток, в окно которого она открыта.
+    var triggerOf = new Map();
     trades.forEach(function (t) {
       if (t.openTime == null) return;
       var trigger = null;
       for (var i = 0; i < bigLosses.length; i++) {
         var loss = bigLosses[i];
-        if (loss === t) continue;
         if (loss.closeTime > t.openTime) break;
-        trigger = loss;
+        if (loss !== t) trigger = loss;
       }
-      if (trigger && t.openTime - trigger.closeTime <= window) {
-        if (!followers.has(trigger)) followers.set(trigger, []);
-        followers.get(trigger).push(t);
-      }
+      if (trigger && t.openTime - trigger.closeTime <= windowMs) triggerOf.set(t, trigger);
+    });
+
+    // Начало эпизода: идём по цепочке крупных убытков назад.
+    function episodeStart(loss) {
+      while (triggerOf.has(loss)) loss = triggerOf.get(loss);
+      return loss;
+    }
+
+    var episodes = new Map(); // первый крупный убыток эпизода -> сделки после него
+    triggerOf.forEach(function (trigger, t) {
+      var start = episodeStart(trigger);
+      if (!episodes.has(start)) episodes.set(start, []);
+      episodes.get(start).push(t);
     });
 
     var occurrences = bigLosses
-      .filter(function (loss) { return followers.has(loss); })
+      .filter(function (loss) { return episodes.has(loss); })
       .map(function (loss) {
-        var after = followers.get(loss).sort(function (a, b) { return a.openTime - b.openTime; });
+        var after = episodes.get(loss).sort(function (a, b) { return a.openTime - b.openTime; });
         var episode = [loss].concat(after);
         return { trigger: loss, trades: episode, result: sumPnl(episode) };
       });
@@ -139,7 +151,6 @@
   global.TiltAnalysis = {
     DEFAULT_THRESHOLDS: DEFAULT_THRESHOLDS,
     PATTERN_KEYS: PATTERNS.map(function (p) { return p.key; }),
-    analyze: analyze,
-    median: median
+    analyze: analyze
   };
 })(window);
