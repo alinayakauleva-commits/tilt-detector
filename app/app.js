@@ -117,6 +117,11 @@
     if (options.file && options.file.skipped.length) {
       out.appendChild(el('p', 'note mono skipped', skippedText(options.file.skipped, options.file.mainProblem)));
     }
+    if (options.file && options.file.accounts.length > 1) {
+      out.appendChild(accountPicker(options.file, options.accountIndex));
+    } else if (options.file && options.file.accounts[0].name) {
+      out.appendChild(el('p', 'note', options.file.accounts[0].name));
+    }
 
     var meta = report.period
       ? 'Период ' + formatDate(report.period.from) + '–' + formatDate(report.period.to) + ' · '
@@ -167,6 +172,32 @@
     }
   }
 
+  // «Счёт: [Счёт 1 ▾]» — выбор счёта, если в журнале их несколько.
+  function accountPicker(file, selected) {
+    var wrap = el('label', 'account-picker', 'Счёт: ');
+    var select = document.createElement('select');
+    file.accounts.forEach(function (account, i) {
+      var option = el('option', null, account.name + ' · ' + account.trades.length + '\u00a0' +
+        plural(account.trades.length, ['сделка', 'сделки', 'сделок']));
+      option.value = String(i);
+      option.selected = i === selected;
+      select.appendChild(option);
+    });
+    select.addEventListener('change', function () { showAccount(file, Number(select.value)); });
+    wrap.appendChild(select);
+    return wrap;
+  }
+
+  function showAccount(file, index) {
+    var trades = file.accounts[index].trades;
+    if (trades.length === 0) {
+      renderMessage('В этом счёте нет ни одной закрытой сделки.', file);
+      if (file.accounts.length > 1) document.getElementById('result').appendChild(accountPicker(file, index));
+      return;
+    }
+    render(TiltAnalysis.analyze(trades), { file: file, accountIndex: index });
+  }
+
   function showFile(text) {
     var file = TiltFormats.read(text);
     if (file.status === 'unknown-format') {
@@ -174,11 +205,11 @@
       renderMessage('Не узнала формат.' + missing + ' Переименуйте эти столбцы или переложите сделки в шаблон.');
       return;
     }
-    if (file.trades.length === 0) {
-      renderMessage('В файле не нашлось ни одной целой сделки. Проверьте файл по шаблону.', file);
+    if (file.accounts.length === 0) {
+      renderMessage('В файле не нашлось ни одной закрытой сделки. Проверьте файл по шаблону.', file);
       return;
     }
-    render(TiltAnalysis.analyze(file.trades), { file: file });
+    showAccount(file, 0);
   }
 
   var fileInput = document.getElementById('file-input');

@@ -1,6 +1,9 @@
 // Распознавание формата файла и приведение строк к сделкам.
-// Понимает шаблон и похожие выгрузки сделок: столбцы узнаются по знакомым
-// названиям, лишние пропускаются. Журнал исполнений добавится отдельно.
+// Понимает два вида файлов:
+// - сделки: одна строка — одна закрытая сделка (шаблон и похожие выгрузки,
+//   столбцы узнаются по знакомым названиям, лишние пропускаются);
+// - журнал исполнений: одна строка — событие (открытие, закрытие, правка),
+//   открытие и закрытия склеиваются в сделку по id позиции.
 
 (function (global) {
   'use strict';
@@ -112,7 +115,7 @@
   // В файле с «;» дробная часть пишется через запятую.
   function parseNumber(value, dialect) {
     var s = value.trim().replace(SPACES, '').replace(MINUS, '-');
-    if (dialect.decimal === ',') s = s.replace(',', '.');
+    if (dialect.decimal === ',' || (dialect.decimal === 'any' && s.indexOf('.') < 0)) s = s.replace(',', '.');
     if (!/^[+-]?(\d+(\.\d*)?|\.\d+)$/.test(s)) return null;
     return parseFloat(s);
   }
@@ -164,12 +167,174 @@
     } };
   }
 
-  // Текст файла -> { status: 'ok', trades, skipped, mainProblem }
+
+  // ---------- Журнал исполнений ----------
+
+  // Столбцы журнала. Встречаются два вида заголовка: «Trade Id … Execution Type …
+  // rpl … Timestamp» и «POSITIONID … DIRECTION … RPL … STATUS … EXECTIMESTAMP».
+  var JOURNAL_FIELDS = [
+    { key: 'id', names: ['tradeid', 'positionid'], required: true },
+    { key: 'pnl', names: ['rpl'], required: true },
+    { key: 'time', names: ['timestamp', 'exectimestamp', 'executiontimestamp'], required: true },
+    { key: 'quantity', names: ['quantity'], required: true },
+    { key: 'price', names: ['price'], required: true },
+    { key: 'instrument', names: ['instrumentsymbol', 'instrumentname', 'symbol'], required: true },
+    { key: 'currency', names: ['currency'], required: true },
+    // Событие (OPENED, CLOSED, MODIFIED…) бывает в любом из двух столбцов.
+    { key: 'status', names: ['status'] },
+    { key: 'executionType', names: ['executiontype'] },
+    { key: 'account', names: ['accountid'] },
+    { key: 'direction', names: ['direction'] },
+    { key: 'takeProfit', names: ['takeprofit'] },
+    { key: 'stopLoss', names: ['stoploss'] },
+    { key: 'source', names: ['source'] },
+    { key: 'closeBy', names: ['closeby'] }
+  ];
+
+  var EVENTS = ['OPENED', 'CLOSED', 'MODIFIED', 'SWAP', 'DIVIDEND'];
+
+  function matchJournal(headerFields) {
+    var names = headerFields.map(normalizeName);
+    var columns = {};
+    JOURNAL_FIELDS.forEach(function (field) {
+      for (var n = 0; n < field.names.length && columns[field.key] == null; n++) {
+        var i = names.indexOf(field.names[n]);
+        if (i >= 0) columns[field.key] = i;
+      }
+    });
+    var ok = JOURNAL_FIELDS.every(function (f) { return !f.required || columns[f.key] != null; }) &&
+      (columns.status != null || columns.executionType != null);
+    return ok ? columns : null;
+  }
+
+  // dUSD -> USD, dEUR -> EUR, dBTC -> BTC.
+  function journalCurrency(value) {
+    return parseCurrency(value.trim().replace(/^d(?=[A-Z]{3,5}$)/, ''));
+  }
+
+  // Одна строка журнала -> { event } | { skip: true } для правок и свопов | { problem }.
+  function journalRow(record, columns, dialect) {
+    if (record.broken) return { problem: 'кавычки' };
+    var f = record.fields;
+    var get = function (key) { return columns[key] == null ? '' : (f[columns[key]] || ''); };
+    var type = [get('status'), get('executionType')].map(function (v) { return v.trim().toUpperCase(); })
+      .filter(function (v) { return EVENTS.indexOf(v) >= 0; })[0];
+    if (!type) return { problem: 'тип события' };
+    if (type !== 'OPENED' && type !== 'CLOSED') return { skip: true };
+
+    var id = get('id').trim();
+    var time = parseTime(get('time'));
+    var quantity = parseNumber(get('quantity'), dialect);
+    var price = parseNumber(get('price'), dialect);
+    var pnl = type === 'CLOSED' ? parseNumber(get('pnl'), dialect) : 0; // rpl в открытии — комиссия
+    var currency = journalCurrency(get('currency'));
+    var instrument = get('instrument').trim();
+
+    if (!id) return { problem: 'id сделки' };
+    if (time == null) return { problem: 'время' };
+    if (quantity == null || quantity === 0) return { problem: 'объём' };
+    if (price == null || price <= 0) return { problem: 'цена' };
+    if (pnl == null) return { problem: 'результат' };
+    if (!currency) return { problem: 'валюта' };
+    if (!instrument) return { problem: 'инструмент' };
+
+    return { event: {
+      type: type, id: id, account: get('account').trim(), time: time,
+      quantity: quantity, price: price, pnl: pnl, currency: currency, instrument: instrument,
+      direction: parseSide(get('direction')),
+      takeProfit: parseNumber(get('takeProfit'), dialect),
+      stopLoss: parseNumber(get('stopLoss'), dialect),
+      source: get('source').trim().toUpperCase(),
+      closeBy: get('closeBy').trim().toUpperCase()
+    } };
+  }
+
+  // События одной позиции -> сделка или null (без закрытия сделка не учитывается).
+  // Из открытия — время, цена, объём, направление; из закрытий — сумма результатов
+  // и последнее время. Без открытия (открыта до начала выгрузки) openTime = null.
+  function journalTrade(id, events) {
+    var opened = events.filter(function (e) { return e.type === 'OPENED'; })
+      .sort(function (a, b) { return a.time - b.time; })[0];
+    var closes = events.filter(function (e) { return e.type === 'CLOSED'; })
+      .sort(function (a, b) { return a.time - b.time; });
+    if (closes.length === 0) return null;
+    var last = closes[closes.length - 1];
+    var side = (opened && opened.direction) || last.direction ||
+      (opened ? (opened.quantity > 0 ? 'buy' : 'sell') : null);
+
+    return {
+      id: 'position-' + id,
+      openTime: opened ? opened.time : null,
+      closeTime: last.time,
+      instrument: (opened || last).instrument,
+      side: side,
+      quantity: opened ? Math.abs(opened.quantity) : null,
+      price: opened ? opened.price : null,
+      pnl: closes.reduce(function (a, e) { return a + e.pnl; }, 0),
+      currency: (opened || last).currency,
+      // Для будущего паттерна «перестановка тейка или стопа»: в разборе пока не используются.
+      takeProfit: last.takeProfit,
+      stopLoss: last.stopLoss,
+      closedBy: last.source || null
+    };
+  }
+
+  // Журнал -> счета по порядку появления: «Счёт 1», «Счёт 2». Номера наружу не выходят.
+  function readJournal(records, columns, dialect) {
+    var accounts = [];
+    var byAccount = new Map();
+    var skipped = [];
+    var problems = {};
+    records.forEach(function (record) {
+      var row = journalRow(record, columns, dialect);
+      if (row.skip) return;
+      if (row.problem) {
+        skipped.push(record.line);
+        problems[row.problem] = (problems[row.problem] || 0) + 1;
+        return;
+      }
+      var e = row.event;
+      if (!byAccount.has(e.account)) {
+        byAccount.set(e.account, new Map());
+        accounts.push(e.account);
+      }
+      var positions = byAccount.get(e.account);
+      if (!positions.has(e.id)) positions.set(e.id, []);
+      positions.get(e.id).push(e);
+    });
+
+    return {
+      status: 'ok',
+      format: 'journal',
+      accounts: accounts.map(function (account, i) {
+        var trades = [];
+        byAccount.get(account).forEach(function (events, id) {
+          var trade = journalTrade(id, events);
+          if (trade) trades.push(trade);
+        });
+        return { name: 'Счёт ' + (i + 1), trades: trades };
+      }),
+      skipped: skipped,
+      mainProblem: mostCommon(problems)
+    };
+  }
+
+  function mostCommon(counts) {
+    return Object.keys(counts).sort(function (a, b) { return counts[b] - counts[a]; })[0] || null;
+  }
+
+  // ---------- Чтение файла ----------
+
+  // Текст файла -> { status: 'ok', format, accounts: [{ name, trades }], skipped, mainProblem }
   //              | { status: 'unknown-format', missing: [названия полей] }.
-  // skipped — номера сломанных строк файла, mainProblem — что в них чаще всего не разобралось.
+  // name — «Счёт N» или null, если счёт один и без номера; skipped — номера сломанных
+  // строк файла, mainProblem — что в них чаще всего не разобралось.
   function read(text) {
     var parsed = TiltCsv.parse(text);
     if (parsed.records.length === 0) return { status: 'unknown-format', missing: [] };
+
+    var journalColumns = matchJournal(parsed.records[0].fields);
+    if (journalColumns) return readJournal(parsed.records.slice(1), journalColumns, parsed.dialect);
 
     var match = matchColumns(parsed.records[0].fields);
     if (match.missing.length) return { status: 'unknown-format', missing: match.missing };
@@ -183,8 +348,10 @@
       skipped.push(record.line);
       problems[row.problem] = (problems[row.problem] || 0) + 1;
     });
-    var mainProblem = Object.keys(problems).sort(function (a, b) { return problems[b] - problems[a]; })[0] || null;
-    return { status: 'ok', trades: trades, skipped: skipped, mainProblem: mainProblem };
+    return {
+      status: 'ok', format: 'trades', accounts: [{ name: null, trades: trades }],
+      skipped: skipped, mainProblem: mostCommon(problems)
+    };
   }
 
   global.TiltFormats = {

@@ -53,6 +53,12 @@ main.container { padding-top: 32px; padding-bottom: 56px; }
 #file-input:focus-visible + label { outline: 3px solid var(--accent); outline-offset: 3px; }
 .message { margin-bottom: 12px; max-width: 65ch; }
 .skipped { margin-bottom: 8px; }
+.account-picker { display: block; margin-bottom: 12px; color: var(--muted); }
+.account-picker select {
+  font: inherit; color: var(--text); background: var(--surface);
+  border: 1px solid var(--border); border-radius: 8px; padding: 6px 10px; margin-left: 6px; max-width: 100%;
+}
+.account-picker select:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 
 .mono { font-family: var(--mono); }
 .note { font-size: 0.85rem; color: var(--muted); margin-bottom: 16px; }
@@ -87,7 +93,7 @@ main.container { padding-top: 32px; padding-bottom: 56px; }
 <header class="site"><div class="container"><span class="logo">Тильт-детектор · рабочий разбор</span></div></header>
 <main class="container">
   <div class="controls">
-    <input type="file" id="file-input" class="visually-hidden" accept=".csv,text/csv,text/plain">
+    <input type="file" id="file-input" class="visually-hidden" accept=".csv,.tsv,.txt,text/csv,text/tab-separated-values,text/plain">
     <label for="file-input" class="btn">Выбрать CSV</label>
     <button type="button" class="btn btn-secondary" id="example-btn">Пример</button>
     <button type="button" class="link-btn" id="template-btn">Скачать шаблон</button>

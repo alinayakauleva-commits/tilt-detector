@@ -4,9 +4,11 @@
 (function (global) {
   'use strict';
 
-  // «;» в заголовке — файл из Excel или Numbers с русскими настройками:
-  // точка с запятой между полями и запятая в дробях. Иначе — запятая и точка.
+  // Табуляция в заголовке — таблица, скопированная или сохранённая как текст:
+  // дробная часть через точку или запятую. «;» — файл из Excel или Numbers
+  // с русскими настройками: запятая в дробях. Иначе — запятая и точка.
   function detectDialect(headerLine) {
+    if (headerLine.indexOf('\t') >= 0) return { delimiter: '\t', decimal: 'any' };
     return headerLine.indexOf(';') >= 0
       ? { delimiter: ';', decimal: ',' }
       : { delimiter: ',', decimal: '.' };
