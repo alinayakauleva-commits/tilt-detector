@@ -106,6 +106,11 @@
     return 'в ' + thresholdText(n) + '\u00a0' + word;
   }
 
+  // Сумма без знака: «56,01 $» (для порогов, а не результатов).
+  function amount(value, currency) {
+    return money(Math.abs(value), currency).replace(/^\+/, '');
+  }
+
   // Базовая величина в цифрах, если валюта одна и данных хватает: « — от 56 $».
   function concrete(report, pick) {
     if (report.currencies.length !== 1) return '';
@@ -120,7 +125,7 @@
       var th = report.thresholds;
       var limit = concrete(report, function (c) {
         return c.base.typicalLoss.enough
-          ? ' Сейчас это убыток больше ' + money(c.base.typicalLoss.value * th.revengeLossMultiple, c.currency).replace(/^\+/, '') + '.'
+          ? ' Сейчас это убыток больше ' + amount(c.base.typicalLoss.value * th.revengeLossMultiple, c.currency) + '.'
           : null;
       });
       return 'Новая сделка в течение ' + th.revengeMinutes + '\u00a0мин после крупного для вас убытка — больше вашего обычного ' +
@@ -137,10 +142,10 @@
     growth: function (report) {
       var th = report.thresholds;
       var size = concrete(report, function (c) {
-        return c.base.typicalSize.enough ? ' (' + money(Math.round(c.base.typicalSize.value), c.currency).replace(/^\+/, '') + ')' : null;
+        return c.base.typicalSize.enough ? ' (' + amount(Math.round(c.base.typicalSize.value), c.currency) + ')' : null;
       });
       return 'Сделка крупнее вашей обычной' + size + ' ' + times(th.growthSizeMultiple) + ' сразу после ' + th.growthStreak +
-        '\u00a0' + plural(th.growthStreak, ['прибыльной', 'прибыльных', 'прибыльных']) + ' подряд.';
+        ' или больше прибыльных подряд.';
     }
   };
 
