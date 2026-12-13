@@ -76,11 +76,44 @@
     return notes.length ? text + ' · ' + notes.join(' · ') : text;
   }
 
-  function render(report, options) {
+  var MAX_LISTED_LINES = 20;
+
+  // «Пропущено 3 строки: 15, 48, 102» — только на экране.
+  function skippedText(lines) {
+    var listed = lines.slice(0, MAX_LISTED_LINES).join(', ');
+    var rest = lines.length - MAX_LISTED_LINES;
+    return 'Пропущено ' + lines.length + ' ' + plural(lines.length, ['строка', 'строки', 'строк']) +
+      ': ' + listed + (rest > 0 ? ' и ещё ' + rest : '');
+  }
+
+  function clearResult() {
     var out = document.getElementById('result');
     out.textContent = '';
+    return out;
+  }
+
+  function templateLink(text) {
+    var link = el('button', 'link-btn', text);
+    link.type = 'button';
+    link.addEventListener('click', downloadTemplate);
+    return link;
+  }
+
+  function renderMessage(text, skipped) {
+    var out = clearResult();
+    var p = el('p', 'message', text + ' ');
+    p.appendChild(templateLink('Скачать шаблон'));
+    out.appendChild(p);
+    if (skipped && skipped.length) out.appendChild(el('p', 'note mono', skippedText(skipped)));
+  }
+
+  function render(report, options) {
+    var out = clearResult();
 
     if (options.example) out.appendChild(el('p', 'example-note', 'Пример. Данные вымышлены'));
+    if (options.skipped && options.skipped.length) {
+      out.appendChild(el('p', 'note mono skipped', skippedText(options.skipped)));
+    }
 
     var meta = report.period
       ? 'Период ' + formatDate(report.period.from) + '–' + formatDate(report.period.to) + ' · '
@@ -110,8 +143,55 @@
     out.appendChild(card);
   }
 
-  document.getElementById('example-btn').addEventListener('click', function () {
-    var report = TiltAnalysis.analyze(TiltExample.build(), TiltAnalysis.DEFAULT_THRESHOLDS);
-    render(report, { example: true });
+  function downloadTemplate() {
+    var blob = new Blob([TiltFormats.TEMPLATE_TEXT], { type: 'text/csv;charset=utf-8' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = 'tilt-detector-template.csv';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 0);
+  }
+
+  // UTF-8, а если файл не в нём (CSV из Excel под Windows) — windows-1251.
+  function decode(buffer) {
+    try {
+      return new TextDecoder('utf-8', { fatal: true }).decode(buffer);
+    } catch (e) {
+      return new TextDecoder('windows-1251').decode(buffer);
+    }
+  }
+
+  function showFile(text) {
+    var file = TiltFormats.read(text);
+    if (file.status === 'unknown-format') {
+      renderMessage('Не узнала формат. Переложите сделки в шаблон.');
+      return;
+    }
+    if (file.trades.length === 0) {
+      renderMessage('В файле не нашлось ни одной целой сделки. Проверьте файл по шаблону.', file.skipped);
+      return;
+    }
+    render(TiltAnalysis.analyze(file.trades), { skipped: file.skipped });
+  }
+
+  var fileInput = document.getElementById('file-input');
+  fileInput.addEventListener('change', function () {
+    var file = fileInput.files[0];
+    if (!file) return;
+    file.arrayBuffer().then(function (buffer) {
+      showFile(decode(buffer));
+    }, function () {
+      renderMessage('Не получилось прочитать файл.');
+    });
+    fileInput.value = ''; // тот же файл можно выбрать снова
   });
+
+  document.getElementById('example-btn').addEventListener('click', function () {
+    render(TiltAnalysis.analyze(TiltExample.build()), { example: true });
+  });
+
+  document.getElementById('template-btn').addEventListener('click', downloadTemplate);
 })();

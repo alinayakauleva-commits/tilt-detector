@@ -24,7 +24,7 @@
 * { margin: 0; }
 html { -webkit-text-size-adjust: 100%; }
 body { background: var(--bg); color: var(--text); font: 17px/1.6 var(--font); }
-button:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+button:focus-visible, .link-btn:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
 
 .container { max-width: 1120px; margin: 0 auto; padding: 0 20px; }
 header.site { border-bottom: 1px solid var(--border); }
@@ -40,6 +40,19 @@ main.container { padding-top: 32px; padding-bottom: 56px; }
   padding: 14px 28px; border-radius: var(--radius); border: 0; cursor: pointer;
 }
 .btn:hover { filter: brightness(1.08); }
+.btn-secondary { background: transparent; color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.controls { align-items: center; }
+.link-btn {
+  background: none; border: 0; padding: 0; cursor: pointer;
+  color: var(--accent); font: inherit; text-decoration: underline; text-underline-offset: 3px;
+}
+.visually-hidden {
+  position: absolute; width: 1px; height: 1px; overflow: hidden;
+  clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap;
+}
+#file-input:focus-visible + label { outline: 3px solid var(--accent); outline-offset: 3px; }
+.message { margin-bottom: 12px; max-width: 65ch; }
+.skipped { margin-bottom: 8px; }
 
 .mono { font-family: var(--mono); }
 .note { font-size: 0.85rem; color: var(--muted); margin-bottom: 16px; }
@@ -66,7 +79,7 @@ main.container { padding-top: 32px; padding-bottom: 56px; }
 
 @media (max-width: 420px) {
   .card { padding: 4px 16px; }
-  .btn { width: 100%; }
+  .btn { width: 100%; text-align: center; }
 }
 </style>
 </head>
@@ -74,10 +87,15 @@ main.container { padding-top: 32px; padding-bottom: 56px; }
 <header class="site"><div class="container"><span class="logo">Тильт-детектор · рабочий разбор</span></div></header>
 <main class="container">
   <div class="controls">
-    <button type="button" class="btn" id="example-btn">Пример</button>
+    <input type="file" id="file-input" class="visually-hidden" accept=".csv,text/csv,text/plain">
+    <label for="file-input" class="btn">Выбрать CSV</label>
+    <button type="button" class="btn btn-secondary" id="example-btn">Пример</button>
+    <button type="button" class="link-btn" id="template-btn">Скачать шаблон</button>
   </div>
   <div id="result" aria-live="polite"></div>
 </main>
+<script src="csv.js"></script>
+<script src="formats.js"></script>
 <script src="analysis.js"></script>
 <script src="example.js"></script>
 <script src="app.js"></script>
