@@ -40,10 +40,22 @@
       names: ['currency', 'ccy', 'curr', 'accountcurrency', 'валюта'] }
   ];
 
-  var SIDES = {
+  var SIDES = Object.assign(Object.create(null), {
     buy: 'buy', long: 'buy', b: 'buy', покупка: 'buy', купить: 'buy', лонг: 'buy',
     sell: 'sell', short: 'sell', s: 'sell', продажа: 'sell', продать: 'sell', шорт: 'sell'
-  };
+  });
+
+  // «Buy», «BUY LIMIT», «sell stop» -> buy / sell; иначе undefined.
+  function parseSide(value) {
+    var word = value.trim().toLowerCase().split(/[\s_-]+/)[0];
+    return SIDES[word];
+  }
+
+  // Валюта из заголовка результата: «Прибыль (USD)», «Profit, EUR».
+  function currencyFromHeader(name) {
+    var m = /[(\[,\s]([A-Za-z]{3})[)\]]?\s*$/.exec(name.trim());
+    return m ? m[1].toUpperCase() : '';
+  }
 
   var CURRENCY_ALIASES = { '$': 'USD', '€': 'EUR', '₽': 'RUB' };
 
@@ -57,6 +69,7 @@
   // Какой столбец за какое поле отвечает: { columns: {key: index}, missing: [label] }.
   function matchColumns(headerFields) {
     var names = headerFields.map(normalizeName);
+    var requiredLast = -1;
     var used = {};
     var columns = {};
     var missing = [];
@@ -67,8 +80,11 @@
         }
       }
       if (columns[field.key] == null && field.required) missing.push(field.label + ' (' + field.key + ')');
+      if (columns[field.key] != null && field.required) requiredLast = Math.max(requiredLast, columns[field.key]);
     });
-    return { columns: columns, missing: missing };
+    var fixedCurrency = columns.currency == null && columns.pnl != null
+      ? currencyFromHeader(headerFields[columns.pnl]) : '';
+    return { columns: columns, missing: missing, requiredLast: requiredLast, fixedCurrency: fixedCurrency };
   }
 
   // Время из файла как есть, без часовых поясов (храним как UTC).
@@ -109,28 +125,33 @@
     return /^[A-Z]{2,6}$/.test(v) ? v : null;
   }
 
-  // Одна строка -> сделка или null, если строка сломана.
-  function rowTrade(record, columns, dialect) {
-    if (record.broken) return null;
+  // Одна строка -> { trade } или { problem }, где problem — что не разобралось.
+  function rowTrade(record, match, dialect) {
+    var columns = match.columns;
+    if (record.broken) return { problem: 'кавычки' };
     var f = record.fields;
+    if (f.length <= match.requiredLast) return { problem: 'мало столбцов' };
     var get = function (key) { return columns[key] == null ? '' : (f[columns[key]] || ''); };
-    var lastNeeded = Math.max.apply(null, Object.keys(columns).map(function (k) { return columns[k]; }));
-    if (f.length <= lastNeeded) return null;
 
     var openTime = parseTime(get('open_time'));
     var closeTime = parseTime(get('close_time'));
-    var side = SIDES[get('side').trim().toLowerCase()];
+    var side = parseSide(get('side'));
     var quantity = parseNumber(get('quantity'), dialect);
     var price = parseNumber(get('price'), dialect);
     var pnl = parseNumber(get('pnl'), dialect);
     var instrument = get('instrument').trim();
-    var currency = parseCurrency(get('currency'));
+    var currency = columns.currency == null ? match.fixedCurrency : parseCurrency(get('currency'));
 
-    if (openTime == null || closeTime == null || closeTime < openTime) return null;
-    if (!side || !instrument || currency == null) return null;
-    if (quantity == null || quantity === 0 || price == null || price <= 0 || pnl == null) return null;
+    if (openTime == null) return { problem: 'время открытия' };
+    if (closeTime == null || closeTime < openTime) return { problem: 'время закрытия' };
+    if (!side) return { problem: 'направление' };
+    if (!instrument) return { problem: 'инструмент' };
+    if (quantity == null || quantity === 0) return { problem: 'объём' };
+    if (price == null || price <= 0) return { problem: 'цена' };
+    if (pnl == null) return { problem: 'результат' };
+    if (currency == null) return { problem: 'валюта' };
 
-    return {
+    return { trade: {
       id: 'line-' + record.line,
       openTime: openTime,
       closeTime: closeTime,
@@ -140,12 +161,12 @@
       price: price,
       pnl: pnl,
       currency: currency
-    };
+    } };
   }
 
-  // Текст файла -> { status: 'ok', format, trades, skipped }
+  // Текст файла -> { status: 'ok', trades, skipped, mainProblem }
   //              | { status: 'unknown-format', missing: [названия полей] }.
-  // skipped — номера сломанных строк файла.
+  // skipped — номера сломанных строк файла, mainProblem — что в них чаще всего не разобралось.
   function read(text) {
     var parsed = TiltCsv.parse(text);
     if (parsed.records.length === 0) return { status: 'unknown-format', missing: [] };
@@ -155,11 +176,15 @@
 
     var trades = [];
     var skipped = [];
+    var problems = {};
     parsed.records.slice(1).forEach(function (record) {
-      var trade = rowTrade(record, match.columns, parsed.dialect);
-      if (trade) trades.push(trade); else skipped.push(record.line);
+      var row = rowTrade(record, match, parsed.dialect);
+      if (row.trade) { trades.push(row.trade); return; }
+      skipped.push(record.line);
+      problems[row.problem] = (problems[row.problem] || 0) + 1;
     });
-    return { status: 'ok', format: 'trades', trades: trades, skipped: skipped };
+    var mainProblem = Object.keys(problems).sort(function (a, b) { return problems[b] - problems[a]; })[0] || null;
+    return { status: 'ok', trades: trades, skipped: skipped, mainProblem: mainProblem };
   }
 
   global.TiltFormats = {

@@ -80,12 +80,13 @@
 
   var MAX_LISTED_LINES = 20;
 
-  // «Пропущено 3 строки: 15, 48, 102» — только на экране.
-  function skippedText(lines) {
+  // «Пропущено 3 строки: 15, 48, 102 · чаще всего не разобралось: направление» — только на экране.
+  function skippedText(lines, problem) {
     var listed = lines.slice(0, MAX_LISTED_LINES).join(', ');
     var rest = lines.length - MAX_LISTED_LINES;
     return 'Пропущено ' + lines.length + ' ' + plural(lines.length, ['строка', 'строки', 'строк']) +
-      ': ' + listed + (rest > 0 ? ' и ещё ' + rest : '');
+      ': ' + listed + (rest > 0 ? ' и ещё ' + rest : '') +
+      (problem ? ' · чаще всего не разобралось: ' + problem : '');
   }
 
   function clearResult() {
@@ -101,20 +102,20 @@
     return link;
   }
 
-  function renderMessage(text, skipped) {
+  function renderMessage(text, file) {
     var out = clearResult();
     var p = el('p', 'message', text + ' ');
     p.appendChild(templateLink('Скачать шаблон'));
     out.appendChild(p);
-    if (skipped && skipped.length) out.appendChild(el('p', 'note mono', skippedText(skipped)));
+    if (file && file.skipped.length) out.appendChild(el('p', 'note mono', skippedText(file.skipped, file.mainProblem)));
   }
 
   function render(report, options) {
     var out = clearResult();
 
     if (options.example) out.appendChild(el('p', 'example-note', 'Пример. Данные вымышлены'));
-    if (options.skipped && options.skipped.length) {
-      out.appendChild(el('p', 'note mono skipped', skippedText(options.skipped)));
+    if (options.file && options.file.skipped.length) {
+      out.appendChild(el('p', 'note mono skipped', skippedText(options.file.skipped, options.file.mainProblem)));
     }
 
     var meta = report.period
@@ -174,10 +175,10 @@
       return;
     }
     if (file.trades.length === 0) {
-      renderMessage('В файле не нашлось ни одной целой сделки. Проверьте файл по шаблону.', file.skipped);
+      renderMessage('В файле не нашлось ни одной целой сделки. Проверьте файл по шаблону.', file);
       return;
     }
-    render(TiltAnalysis.analyze(file.trades), { skipped: file.skipped });
+    render(TiltAnalysis.analyze(file.trades), { file: file });
   }
 
   var fileInput = document.getElementById('file-input');
