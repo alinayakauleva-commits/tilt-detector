@@ -488,4 +488,7 @@
   });
 
   document.getElementById('template-btn').addEventListener('click', downloadTemplate);
+
+  // Ссылка «Демо» с лендинга ведёт на app/#example: сразу показываем пример
+  if (location.hash === '#example') show(TiltExample.build(), { example: true });
 })();

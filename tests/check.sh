@@ -19,7 +19,7 @@ check "контейнер 1120px"               'max-width: *1120px'
 check "три колонки на компьютере"      'grid-template-columns: *repeat\(3'
 check "брейкпоинт 900px"               'min-width: *900px'
 check "брейкпоинт 600px"               'min-width: *600px'
-for id in hero patterns how trust cta; do check "секция $id" "<section id=\"$id\""; done
+for id in hero patterns how about trust faq cta; do check "секция $id" "<section id=\"$id\""; done
 check_absent "нет скриптов"            '<script'
 check_absent "нет внешних стилей"      '<link[^>]+stylesheet|@import'
 check_absent "нет внешних ресурсов"    '(src|href)="https?:|url\(https?:'
@@ -41,11 +41,10 @@ check_absent "нет обещания срока в часах" 'за [0-9]+ ч�
 check "mailto с темой"                  'href="mailto:[^"@]+@[^"?]+\?subject=%D0'
 check "в письме есть тело"              'mailto:[^"]*&(amp;)?body='
 check "переносы строк в теле"           'mailto:[^"]*%0A'
-check_count "пометки ЗАМЕНИТЬ"          'ЗАМЕНИТЬ на свой адрес' 2
 MAIL_HREF=$(grep -o 'href="mailto:[^"?]*' index.html | head -1 | sed 's/^href="mailto://')
 MAIL_TEXT=$(grep -o 'class="mono cta-mail">[^<]*' index.html | head -1 | sed 's/^[^>]*>//')
 if [ -n "$MAIL_HREF" ] && [ "$MAIL_HREF" = "$MAIL_TEXT" ]; then ok "адрес в mailto и текстом совпадает"; else bad "адрес в mailto ($MAIL_HREF) и текстом ($MAIL_TEXT) не совпадает"; fi
-if grep -q 'example\.com' index.html; then echo "WARN: заглушка адреса — заменить перед показом"; fi
+check_absent "нет заглушки адреса"        'example\.com'
 check "тема видна текстом"              'Разбор сделок — Тильт-детектор'
 check "первые 10 бесплатно (в призыве)" '<h2>Первые 10 разборов'
 check "удаление за 30 дней"             '30 дней'
@@ -54,6 +53,12 @@ check "дневник: скоро"                  '[Сс]коро'
 check "не инвестрекомендация"           'не инвестиционн'
 check "адрес переносится"               'overflow-wrap: *anywhere'
 count=$(grep -o "mailto:" index.html | wc -l | tr -d " "); if [ "$count" -eq 1 ]; then ok "ровно один mailto"; else bad "ровно один mailto ($count)"; fi
+
+check "меню разделов"                  '<nav class="nav"'
+for id in patterns how about trust faq; do check "пункт меню #$id" "<nav[^>]*>|href=\"#$id\""; done
+check "ссылка на демо"                 'href="app/#example"'
+check_absent "нет черновых пометок"    '\[ФАКТЫ'
+check_absent "нет рабочей почты"       'dzengi'
 
 
 [ "$FAILED" -eq 0 ] || exit 1

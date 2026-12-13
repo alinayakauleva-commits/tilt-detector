@@ -31,6 +31,10 @@ header.site { border-bottom: 1px solid var(--border); }
 header.site .container { padding-top: 18px; padding-bottom: 18px; }
 .logo { font-weight: 700; font-size: 1.1rem; letter-spacing: 0.01em; }
 .logo::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: var(--accent); margin-right: 10px; }
+.header-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 20px; }
+.home-link { color: var(--accent); text-decoration: none; font-size: 0.95rem; }
+.home-link:hover { text-decoration: underline; }
+.home-link:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
 main.container { padding-top: 32px; padding-bottom: 56px; }
 
 .controls { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 28px; }
@@ -125,7 +129,7 @@ main.container { padding-top: 32px; padding-bottom: 56px; }
 </style>
 </head>
 <body>
-<header class="site"><div class="container"><span class="logo">Тильт-детектор · рабочий разбор</span></div></header>
+<header class="site"><div class="container header-row"><span class="logo">Тильт-детектор · рабочий разбор</span><a class="home-link" href="../">← На главную</a></div></header>
 <main class="container">
   <div class="controls">
     <input type="file" id="file-input" class="visually-hidden" accept=".csv,.tsv,.txt,text/csv,text/tab-separated-values,text/plain">
